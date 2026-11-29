@@ -21,6 +21,19 @@ Terdapat tiga dataset sumber:
 - Stok awal: 29 baris, 5 kolom.
 - Transaksi stok: 300 baris, 5 kolom.
 
+Cara pembuatan data sintetis (dibuat tim pada notebook `ROKKUS_Data_Preparation.ipynb` pada folder Data-Science, lalu ditanam di notebook ini):
+
+- **Master produk:** 29 produk disusun berdasarkan daftar menu ROKKUS (kode produk, nama, kategori, dan harga).
+- **Stok awal:** dibangkitkan secara acak dengan Python (`numpy`, seed 42), berupa bilangan bulat 10 sampai 30 unit per produk dengan tanggal acuan 2026-09-01.
+- **Transaksi:** 300 transaksi dibangkitkan secara acak (seed 42), tersebar merata pada 1--30 September 2026. Produk dipilih acak, jenis transaksi MASUK (peluang 35%) dan KELUAR (peluang 65%), dengan jumlah 1 sampai 10 unit. Transaksi KELUAR dibatasi sesuai stok yang tersedia (jika stok 0, diubah menjadi MASUK) agar stok tidak negatif.
+
+Keterbatasan penggunaan:
+
+- Pola acak tidak mewakili pola penjualan nyata UMKM, misalnya hari ramai atau musiman.
+- Angka stok dan hasil analisis tidak boleh digunakan sebagai dasar keputusan operasional.
+- Ambang status stok (Empty, Low, Safe) merupakan asumsi dan perlu dikonfirmasi dengan pihak UMKM.
+- Model atau analisis lanjutan yang memakai data ini hanya untuk pengembangan dan pengujian.
+
 Data sumber ditanam langsung di dalam notebook menggunakan representasi
 Base64, sehingga notebook tidak memerlukan proses `files.upload()` atau
 pembacaan CSV input dari folder lokal.
@@ -68,6 +81,17 @@ dataset sintetis:
 
 Batas tersebut bukan kebijakan resmi UMKM ROKKUS dan perlu dikonfirmasi
 apabila akan digunakan pada data operasional.
+
+## Pertanyaan Bisnis
+
+Analisis pada folder ini dirancang untuk menjawab pertanyaan bisnis berikut:
+
+| No | Pertanyaan Bisnis | Dijawab oleh | Hasil |
+|----|-------------------|--------------|-------|
+| 1 | Berapa total stok awal, stok masuk, stok keluar, dan stok akhir produk? | `dataset_stok_rokkus_clean.csv`, `ringkasan_preprocessing.csv` | 608, 620, 896, dan 332 unit |
+| 2 | Produk mana yang stoknya Low atau Empty dan perlu segera diisi ulang? | `produk_low_empty.csv` | 13 produk (5 Empty dan 8 Low) |
+| 3 | Bagaimana sebaran status stok (Safe, Low, Empty) dan kondisi tiap kategori produk? | `ringkasan_status_stok.csv`, `analisis_stok_per_kategori.csv` | Safe 16, Low 8, Empty 5 produk |
+| 4 | Apakah ada transaksi yang membuat stok menjadi negatif (indikasi kesalahan pencatatan)? | `validasi_stok_harian.csv`, `transaksi_stok_negatif.csv` | Tidak ada (0 transaksi) |
 
 ## Ringkasan Hasil
 
