@@ -1,5 +1,22 @@
 # Data Science - ROKKUS Mardani Raya
 
+## Latar Belakang dan Peran Data
+
+**UMKM:** ROKKUS Mardani Raya
+
+**Solusi tim:** Pengembangan Aplikasi Pengelolaan dan Pemantauan Stok Harian Terintegrasi pada UMKM ROKKUS Mardani Raya.
+
+**Masalah yang diselesaikan:** Pencatatan dan pembaruan data operasional ROKKUS saat ini masih dilakukan secara manual menggunakan Microsoft Excel dan catatan lainnya. Kondisi ini menjadi dasar pengembangan aplikasi pengelolaan dan pemantauan stok harian, agar produk atau bahan yang menipis dapat diketahui lebih awal sebelum terlambat melakukan pengisian ulang stok.
+
+**Peran data dalam solusi:**
+
+1. Mengubah catatan stok awal, stok masuk, dan stok keluar menjadi stok akhir yang dapat dipantau setiap saat.
+2. Mengklasifikasikan status stok (Safe, Low, Empty) sebagai peringatan dini untuk produk yang perlu segera diisi ulang.
+3. Menyediakan data siap pakai untuk dasbor dan aplikasi web (tim Full-stack).
+4. Menyediakan dataset berlabel dan data dictionary untuk fitur AI (tim Gen AI).
+
+**Catatan data:** data primer UMKM belum tersedia, sehingga digunakan **dataset sintetis** periode 1--30 September 2026. Hasil analisis hanya untuk pengembangan dan pengujian, bukan kondisi stok aktual UMKM.
+
 ## 1. Deskripsi Project
 
 Bagian Data Science mendukung pengembangan aplikasi pengelolaan dan pemantauan stok harian terintegrasi pada UMKM ROKKUS Mardani Raya. Pekerjaan mencakup penyusunan dataset produk jadi dan bahan baku, simulasi pergerakan stok, pengolahan data, Exploratory Data Analysis (EDA), klasifikasi status stok berbasis aturan, visualisasi, dan pengujian fungsional.
@@ -59,11 +76,14 @@ Data-Science/
 └── README.md
 ```
 
-
 ## 5. Notebook
 
-- `ROKKUS_Data_Preparation.ipynb`: penyusunan dan pengolahan dataset sintetis untuk skenario pengelolaan stok produk jadi ROKKUS, termasuk pemeriksaan kualitas data, perhitungan stok, klasifikasi, visualisasi, dan pengujian fungsional.
-- `ROKKUS_Data_Science.ipynb`: eksplorasi dan analisis dataset inventori publik sebagai referensi pembelajaran dan pendukung analisis. Dataset publik bukan data operasional ROKKUS.
+Folder `notebooks/` berisi dua notebook dengan tujuan dan sumber data yang berbeda:
+
+- **`ROKKUS_Data_Preparation.ipynb`**: berfokus pada penyusunan dataset sintetis untuk simulasi stok produk jadi ROKKUS. Tahapannya meliputi pembuatan master produk, stok awal dan transaksi, pemeriksaan kualitas data, preprocessing dan perhitungan stok akhir, klasifikasi status stok berbasis aturan (Safe/Low/Empty), EDA, visualisasi, evaluasi, serta pengujian fungsional.
+- **`ROKKUS_Data_Science.ipynb`**: berisi dua kelompok analisis yang dipisahkan secara jelas. Pertama, eksplorasi dataset publik inventaris sebagai referensi untuk memahami konsep pergerakan stok dan reorder point. Kedua, pemeriksaan kualitas, EDA, visualisasi, dan pengujian dataset sintetis ROKKUS, termasuk dataset produk jadi dan bahan baku. Dataset publik hanya digunakan sebagai referensi pembelajaran; data dan hasil dari dataset publik tidak dianggap sebagai data operasional ROKKUS.
+
+Dengan demikian, notebook Data Preparation mendokumentasikan proses pembentukan dan pengolahan data simulasi, sedangkan notebook Data Science mendokumentasikan analisis dataset referensi publik dan analisis lanjutan terhadap dataset sintetis ROKKUS.
 
 ## 6. Dataset dan Batasan
 
@@ -76,6 +96,19 @@ Dataset yang digunakan mencakup:
 - Dataset transaksi produk yang digunakan untuk menggambarkan pergerakan stok produk jadi.
 
 Data stok awal dan transaksi dibuat secara sintetis karena data operasional atau transaksi aktual tidak tersedia untuk pengolahan ini.
+
+Cara pembuatan data sintetis produk jadi (notebook `ROKKUS_Data_Preparation.ipynb`):
+
+- **Master produk:** 29 produk disusun berdasarkan daftar menu ROKKUS (kode produk, nama, kategori, dan harga).
+- **Stok awal:** dibangkitkan secara acak dengan Python (`numpy`, seed 42), berupa bilangan bulat 10 sampai 30 unit per produk dengan tanggal acuan 2026-09-01.
+- **Transaksi:** 300 transaksi dibangkitkan secara acak (seed 42), tersebar merata pada 1--30 September 2026. Produk dipilih acak, jenis transaksi MASUK (peluang 35%) dan KELUAR (peluang 65%), dengan jumlah 1 sampai 10 unit. Transaksi KELUAR dibatasi sesuai stok yang tersedia (jika stok 0, diubah menjadi MASUK) agar stok tidak negatif.
+
+Keterbatasan penggunaan:
+
+- Pola acak tidak mewakili pola penjualan nyata UMKM, misalnya hari ramai atau musiman.
+- Angka stok dan hasil analisis tidak boleh digunakan sebagai dasar keputusan operasional.
+- Ambang status stok (Empty, Low, Safe) merupakan asumsi dan perlu dikonfirmasi dengan pihak UMKM.
+- Model atau analisis lanjutan yang memakai data ini hanya untuk pengembangan dan pengujian.
 
 Dataset simulasi transaksi produk menggunakan periode 1–30 September 2026 dengan 300 transaksi buatan. Dataset produk jadi terdiri dari 29 produk, sedangkan dataset bahan baku terdiri dari 18 data bahan baku.
 
@@ -128,6 +161,39 @@ Pemetaan antar skema:
 | Low (8) | Menipis (4) + Aman (4) | Selisih 4 produk (PR009, PR018, PR023, AD002) yang stok akhirnya 4-5 unit, di bawah batas tetap 5 tetapi masih di atas `min_stock` produknya |
 
 Untuk integrasi dengan tim Full-stack dan Gen AI, gunakan skema batas tetap (Safe/Low/Empty). Skema `min_stock` dipakai untuk EDA dan simulasi batas minimum per produk. Kedua batas merupakan asumsi dan perlu dikonfirmasi dengan pihak UMKM.
+
+## Kesepakatan Data dengan Tim Gen AI
+
+Hasil diskusi dengan tim Gen AI mengenai kebutuhan data:
+
+| Dataset | Kebutuhan tim Gen AI | Kolom yang dipakai |
+|---|---|---|
+| `dataset_stok_rokkus_final.csv` (29 produk) | Masih dipakai untuk ringkasan kondisi stok dan informasi produk pada chatbot/RAG | Seluruh kolom |
+| `data/raw/transaksi_stok.csv` (300 baris) | Dibutuhkan sebagai konteks analisis stok | Tanggal transaksi (`tanggal`), ID produk (`product_id`), dan jumlah terjual (`jumlah` pada baris `jenis_transaksi` = KELUAR). Nama produk tersedia pada `dataset_stok_rokkus_final.csv` melalui `product_id`. |
+| `dataset_bahan_baku_final.csv` (18 bahan baku) | Belum menjadi kebutuhan utama saat ini | - |
+| Kolom tambahan | Belum diperlukan. Tim Gen AI akan memeriksa data dictionary terlebih dahulu | - |
+| Pembagian data training dan testing | Disesuaikan dengan model yang dilatih tim Gen AI | Menunggu keputusan model |
+
+Catatan: dataset yang dipakai merupakan data sintetis (lihat bagian 6), dan perubahan kebutuhan dari tim Gen AI akan dicatat pada bagian ini.
+
+## Panduan Penggunaan Data untuk Tim Lain
+
+| File | Untuk | Isi | Cara menggunakan |
+|------|-------|-----|------------------|
+| `data/processed/dataset_stok_rokkus_final.csv` | Full-stack | Stok 29 produk beserta `status_stok` (Safe/Low/Empty) | Tampilkan di dasbor dan halaman stok. Gunakan kolom `status_stok` untuk peringatan stok. |
+| `outputs/dashboard_summary_rokkus.csv` | Full-stack | Ringkasan angka untuk kartu indikator | Baca satu baris untuk kartu `total_produk`, `total_stok`, `total_stok_masuk`, `total_stok_keluar`, `produk_safe`, `produk_low`, dan `produk_empty`. |
+| `data/raw/transaksi_stok.csv` | Gen AI | 300 transaksi MASUK/KELUAR per produk | Dasar analisis pola pergerakan stok. Kolom `jenis_transaksi` bernilai MASUK atau KELUAR. |
+| `data/processed/dataset_produk_jadi_final.csv` | Gen AI | Produk jadi beserta `min_stock` dan `stock_status` | Dasar rekomendasi restock berdasarkan batas minimum per produk. |
+| `data/processed/dataset_bahan_baku_final.csv` | Gen AI, Full-stack | 18 bahan baku beserta status stoknya | Pemantauan bahan baku yang menipis. |
+| `data/dictionary/*.csv` | Semua tim | Penjelasan setiap kolom | Rujukan arti kolom sebelum memakai data. |
+
+**Penting:**
+
+- Semua data adalah **dataset sintetis**, bukan stok aktual UMKM.
+- Ada dua skema status. Untuk integrasi aplikasi, gunakan **Safe/Low/Empty** (batas tetap 5). Penjelasan lengkap ada pada bagian 8A.
+- Status **bahan baku** hanya tersedia dalam skema **Aman/Menipis/Habis** berbasis `min_stock` pada `dataset_bahan_baku_final.csv` (saat ini Aman 14 dan Menipis 4), bukan Safe/Low/Empty.
+- **Dataset bahan baku menggunakan asumsi sintetis.** Stok awal dan stok masuk merupakan asumsi, sedangkan stok keluar dihitung dari transaksi produk KELUAR dikalikan pemetaan kebutuhan bahan baku (BOM) sintetis buatan tim. Data ini bukan resep atau catatan aktual dari pemilik UMKM, sehingga hanya cocok untuk pengembangan dan pengujian.
+- Format file: CSV, pemisah koma, encoding UTF-8.
 
 ## 9. Ringkasan Hasil Dataset Sintetis
 
