@@ -3,6 +3,7 @@
 import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from ....adapters.ml_integration_adapter import MLGenAIIntegrator, MLServiceClient
 from ....core.config import settings
 from ....schemas.summary import (
     DailyStockSummaryRequest,
@@ -39,6 +40,11 @@ def get_summary_service() -> DailySummaryService:
     return DailySummaryService(llm_service=MockSummaryLLMService())
 
 
+def get_ml_integrator() -> MLGenAIIntegrator:
+    """Dependency provider untuk orkestrator Hybrid AI (ML + GenAI)."""
+    return MLGenAIIntegrator(ml_client=MLServiceClient(mock_mode=True))
+
+
 @router.post(
     "/daily",
     response_model=DailyStockSummaryResponse,
@@ -53,10 +59,27 @@ def get_summary_service() -> DailySummaryService:
 async def generate_daily_stock_summary(
     request: DailyStockSummaryRequest,
     service: DailySummaryService = Depends(get_summary_service),
+    ml_integrator: MLGenAIIntegrator = Depends(get_ml_integrator),
 ) -> DailyStockSummaryResponse:
     """Endpoint untuk menghasilkan ringkasan stok harian."""
     try:
-        return service.generate_summary(request)
+        ds_rows = [
+            {
+                "product_id": item.id or f"ITEM_{idx + 1}",
+                "product_name": item.name,
+                "category": item.category,
+                "stok_akhir": item.current_stock,
+                "batas_minimum": item.minimum_stock,
+            }
+            for idx, item in enumerate(request.items)
+        ]
+        predict_in, forecast_in, _ = ml_integrator.build_ml_inputs_from_ds(ds_rows, {})
+        ml_result = ml_integrator.run_hybrid_ml_analysis(predict_in, forecast_in, horizon_days=7)
+        return service.generate_summary(
+            request,
+            ml_predictions=ml_result.get("ml_predictions") or None,
+            ml_forecasts=ml_result.get("ml_forecasts") or None,
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

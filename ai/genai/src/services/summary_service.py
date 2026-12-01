@@ -54,6 +54,8 @@ class DailySummaryService:
         provider: Optional[str] = None,
         is_synthetic: bool = True,
         source: str = "synthetic_input",
+        ml_predictions: Optional[List[Dict[str, Any]]] = None,
+        ml_forecasts: Optional[List[Dict[str, Any]]] = None,
     ) -> DailyStockSummaryResponse:
         """Memproses request data stok harian dan mengembalikan response lengkap."""
         resolved_provider = provider or getattr(self.llm_service, "provider_name", "mock")
@@ -109,6 +111,8 @@ class DailySummaryService:
             store_name=store_name,
             processed_items=processed_items,
             status_counts=counts,
+            ml_predictions=ml_predictions,
+            ml_forecasts=ml_forecasts,
         )
 
         # Context untuk LLM Service
@@ -154,6 +158,7 @@ class DailySummaryService:
                 raw_output=raw_llm_output,
                 valid_item_refs=valid_item_refs,
                 processed_items_by_ref=valid_item_refs,
+                ml_forecasts=ml_forecasts,
             )
 
         except Exception as e:
