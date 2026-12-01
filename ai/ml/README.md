@@ -408,3 +408,112 @@ ENV ROKKUS_ML_SRC=/app/ml/src
 4. **Split Berbasis Waktu**: Train = 80% data awal, Test = 20% data akhir. Ini lebih konservatif dari random split.
 
 5. **Retraining Wajib**: Lakukan retraining dengan data asli sebelum deployment ke produksi.
+
+---
+
+## Update Final Audit & Hasil Eksperimen Terbaru
+
+### 1. Classification & Feature Engineering (`src/experiments.py`)
+Perbandingan dilakukan pada pembagian data (*chronological split*) yang sama antara fitur dasar (`base_only`: `stok_saat_ini`, `batas_minimum`, `barang_masuk`, `barang_keluar`, `kategori`, `rasa`) dan fitur + *feature engineering* (`base_plus_fe`: menambahkan `avg_keluar_7h`, `total_masuk_7h`, `total_keluar_7h`, `rasio_stok`, `days_of_cover`):
+
+| Model | Macro F1 (`base_only`) | Macro F1 (`base_plus_fe`) | Perubahan |
+|---|---:|---:|---:|
+| `LogisticRegression` | 0.9000 | **0.9254** | +0.0254 |
+| `RandomForestClassifier` | 0.9768 | **1.0000** | +0.0232 |
+| `GradientBoostingClassifier` | 0.9825 | **1.0000** | +0.0175 |
+
+**Catatan Keterbatasan**:
+- Skor `1.0000` pada `RandomForestClassifier` dan `GradientBoostingClassifier` dipengaruhi oleh aturan pelabelan data sintetis yang bersifat deterministik dari `stok_saat_ini` dan `batas_minimum` (dan dipertegas oleh fitur `rasio_stok`). Skor ini tidak mencerminkan performa pada data dunia nyata yang memiliki noise.
+
+### 2. Forecasting (`src/forecast.py`)
+Model menggunakan `GradientBoostingRegressor` dengan parameter terregularisasi:
+- `n_estimators=80`, `learning_rate=0.05`, `max_depth=2`, `subsample=0.8`, `random_state=42`.
+
+Perbandingan pada **horizon = 7 hari** (*chronological split* + *purge gap*):
+
+| Model / Baseline | Fitur | MAE | RMSE |
+|---|---|---:|---:|
+| `NaiveBaseline(stok_saat_ini)` | - | 5.9034 | 7.8898 |
+| **`GradientBoostingRegressor` (terregularisasi)** | `base_plus_fe` | **5.7964** | **7.0976** |
+
+**Catatan Keterbatasan**:
+- Keunggulan terhadap Naive Baseline **hanya terbukti pada horizon 7 hari**.
+- Evaluasi untuk **horizon 14 dan 30 hari gagal dilakukan** pada dataset saat ini karena panjang histori `sample_data/stok_harian.csv` tidak mencukupi setelah dikurangi *chronological split* dan *purge gap* (`X_train` menjadi kosong / 0 sampel). Model **tidak diklaim** lebih baik dari baseline pada horizon 14 atau 30 hari.
+
+### 3. API Endpoints & Contoh Request/Response
+1. `GET /ml/health`
+   - Response:
+     ```json
+     {"status": "ok", "model_loaded": true}
+     ```
+2. `POST /ml/predict-status`
+   - Request:
+     ```json
+     {
+       "items": [
+         {
+           "stok_saat_ini": 5.0,
+           "batas_minimum": 15.0,
+           "barang_masuk": 20.0,
+           "barang_keluar": 30.0,
+           "avg_keluar_7h": 28.0,
+           "days_of_cover": 0.18,
+           "rasio_stok": 0.33,
+           "total_masuk_7h": 140.0,
+           "total_keluar_7h": 196.0,
+           "kategori": "roti_kukus",
+           "rasa": "coklat"
+         }
+       ]
+     }
+     ```
+   - Response:
+     ```json
+     {
+       "total_items": 1,
+       "prediksi": [
+         {
+           "status": "menipis",
+           "probabilitas": {"aman": 0.01, "habis": 0.02, "menipis": 0.97},
+           "versi_model": "..."
+         }
+       ]
+     }
+     ```
+3. `POST /ml/forecast-stock`
+   - Request:
+     ```json
+     {
+       "horizon": 7,
+       "items": [
+         {
+           "stok_saat_ini": 25.0,
+           "batas_minimum": 15.0,
+           "barang_masuk": 20.0,
+           "barang_keluar": 18.0,
+           "avg_keluar_7h": 18.0,
+           "total_masuk_7h": 140.0,
+           "total_keluar_7h": 126.0,
+           "kategori": "roti_kukus",
+           "rasa": "coklat"
+         }
+       ]
+     }
+     ```
+   - Response:
+     ```json
+     {
+       "horizon": 7,
+       "total_items": 1,
+       "prediksi": [
+         {
+           "predicted_stock": 21.5,
+           "predicted_status": "aman"
+         }
+       ]
+     }
+     ```
+
+### 4. Status Testing Terbaru
+Hasil eksekusi `python -m pytest -q` di `ai/ml/`:
+- **79 passed, 0 failed, 0 skipped** (`test_api.py`: 30, `test_experiments.py`: 2, `test_forecast.py`: 7, `test_predict.py`: 27, `test_preprocessing.py`: 13).

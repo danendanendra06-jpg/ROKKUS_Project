@@ -1,0 +1,7 @@
+task,feature_set,model,macro_f1
+classification,base_only,LogisticRegression,0.9
+classification,base_only,RandomForest,0.9768
+classification,base_only,GradientBoosting,0.9825
+classification,base_plus_fe,LogisticRegression,0.9254
+classification,base_plus_fe,RandomForest,1.0
+classification,base_plus_fe,GradientBoosting,1.0

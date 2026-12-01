@@ -179,7 +179,13 @@ def train_forecast_model(horizon: int = 7) -> Pipeline:
         remainder="drop",
     )
 
-    model = GradientBoostingRegressor(random_state=42)
+    model = GradientBoostingRegressor(
+        n_estimators=80,
+        learning_rate=0.05,
+        max_depth=2,
+        subsample=0.8,
+        random_state=42,
+    )
     pipeline = Pipeline([("preprocessor", preprocessor), ("regressor", model)])
 
     pipeline.fit(X_train, y_train)
