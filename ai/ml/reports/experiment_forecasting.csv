@@ -1,0 +1,7 @@
+feature_set,model,mae,rmse
+naive_baseline,NaiveBaseline(stok_saat_ini),5.9034,7.8898
+base_only,GradientBoostingRegressor(default),6.1035,7.8095
+base_plus_fe,GradientBoostingRegressor(default),6.4964,7.9873
+base_plus_fe,GradientBoostingRegressor(reg_d2),5.7964,7.0976
+base_plus_fe,Ridge(alpha=10.0),6.658,8.2395
+base_plus_fe,RandomForestRegressor(d4),5.8629,7.2682
