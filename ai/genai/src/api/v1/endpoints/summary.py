@@ -1,6 +1,7 @@
 """Endpoint untuk layanan Daily Stock Summary."""
 
 import logging
+import os
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from ....adapters.ml_integration_adapter import MLGenAIIntegrator, MLServiceClient
@@ -42,7 +43,9 @@ def get_summary_service() -> DailySummaryService:
 
 def get_ml_integrator() -> MLGenAIIntegrator:
     """Dependency provider untuk orkestrator Hybrid AI (ML + GenAI)."""
-    return MLGenAIIntegrator(ml_client=MLServiceClient(mock_mode=True))
+    ml_url = os.environ.get("ML_SERVICE_URL", "http://127.0.0.1:8001")
+    mock_mode = os.environ.get("ML_MOCK_MODE", "false").strip().lower() in ("1", "true", "yes")
+    return MLGenAIIntegrator(ml_client=MLServiceClient(base_url=ml_url, timeout=5.0, mock_mode=mock_mode))
 
 
 @router.post(
