@@ -11,11 +11,11 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 try:
-    import faiss
-    FAISS_AVAILABLE = True
+    import chromadb
+    CHROMADB_AVAILABLE = True
 except ImportError:
-    faiss = None
-    FAISS_AVAILABLE = False
+    chromadb = None
+    CHROMADB_AVAILABLE = False
 
 from ..schemas.rag_whatsapp import RAGDocument, RAGSearchResult
 
@@ -286,18 +286,20 @@ OFFICIAL_ROKKUS_KNOWLEDGE_BASE: List[RAGDocument] = [
 
 
 class LocalRAGService:
-    """Service RAG dengan Vector Database FAISS untuk semantic search berkecepatan tinggi."""
+    """Service RAG dengan Vector Database ChromaDB untuk semantic search."""
 
     def __init__(self, documents: Optional[List[RAGDocument]] = None):
         self.documents: List[RAGDocument] = documents or OFFICIAL_ROKKUS_KNOWLEDGE_BASE
         self.vectorizer: Optional[TfidfVectorizer] = None
-        self.faiss_index = None
+        self.chroma_client = None
+        self.chroma_collection = None
+        self.fallback_vectors = None
         self.vector_dim: int = 0
-        self.vector_database_name: str = "FAISS (IndexFlatIP)" if FAISS_AVAILABLE else "InMemoryVectorStore"
+        self.vector_database_name: str = "ChromaDB" if CHROMADB_AVAILABLE else "InMemoryVectorStore"
         self._build_index()
 
     def _build_index(self):
-        """Membangun indeks vektor dokumen dan memuatnya ke FAISS IndexFlatIP."""
+        """Membangun indeks vektor dokumen dan memuatnya ke ChromaDB collection."""
         texts = [f"{doc.title} {doc.category} {doc.content}" for doc in self.documents]
         self.vectorizer = TfidfVectorizer(
             ngram_range=(1, 2),
@@ -309,36 +311,48 @@ class LocalRAGService:
         dense_vectors = tfidf_matrix.toarray().astype(np.float32)
         self.vector_dim = dense_vectors.shape[1]
 
-        if FAISS_AVAILABLE:
-            # Menggunakan FAISS Inner Product (karena vektor sudah L2-normalized, IP identik dengan Cosine Similarity)
-            self.faiss_index = faiss.IndexFlatIP(self.vector_dim)
-            self.faiss_index.add(dense_vectors)
+        if CHROMADB_AVAILABLE:
+            self.chroma_client = chromadb.Client()
+            collection_name = f"rokkus_kb_{id(self)}"
+            self.chroma_collection = self.chroma_client.get_or_create_collection(
+                name=collection_name,
+                metadata={"hnsw:space": "cosine"},
+            )
+            self.chroma_collection.add(
+                ids=[doc.doc_id for doc in self.documents],
+                embeddings=dense_vectors.tolist(),
+                documents=texts,
+            )
         else:
-            self.faiss_index = dense_vectors
+            self.fallback_vectors = dense_vectors
 
     def retrieve(self, query: str, top_k: int = 3, min_similarity: float = 0.08) -> List[RAGSearchResult]:
-        """Melakukan semantic similarity search pada FAISS Vector Index."""
+        """Melakukan semantic similarity search pada ChromaDB Vector Database."""
         if not self.vectorizer or not query.strip():
             return []
 
         query_vec = self.vectorizer.transform([query.strip()]).toarray().astype(np.float32)
-
         results: List[RAGSearchResult] = []
 
-        if FAISS_AVAILABLE and hasattr(self.faiss_index, "search"):
-            # Pencarian k-nearest neighbors pada FAISS
-            scores, indices = self.faiss_index.search(query_vec, top_k)
-            for score, idx in zip(scores[0], indices[0]):
-                if idx == -1 or score < min_similarity:
+        if CHROMADB_AVAILABLE and self.chroma_collection is not None:
+            doc_by_id = {doc.doc_id: doc for doc in self.documents}
+            query_res = self.chroma_collection.query(
+                query_embeddings=query_vec.tolist(),
+                n_results=min(top_k, len(self.documents)),
+            )
+            ids = query_res.get("ids", [[]])[0]
+            distances = query_res.get("distances", [[]])[0]
+            for doc_id, dist in zip(ids, distances):
+                similarity = 1.0 - float(dist)
+                if similarity < min_similarity or doc_id not in doc_by_id:
                     continue
                 results.append(RAGSearchResult(
-                    document=self.documents[idx],
-                    score=round(float(score), 4)
+                    document=doc_by_id[doc_id],
+                    score=round(similarity, 4)
                 ))
         else:
-            # Fallback jika FAISS belum terinstal di environment
             from sklearn.metrics.pairwise import cosine_similarity
-            similarities = cosine_similarity(query_vec, self.faiss_index)[0]
+            similarities = cosine_similarity(query_vec, self.fallback_vectors)[0]
             ranked = np.argsort(similarities)[::-1]
             for idx in ranked[:top_k]:
                 score = float(similarities[idx])

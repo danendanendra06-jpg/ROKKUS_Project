@@ -370,3 +370,8 @@ Pada pengujian integrasi live multi-service (Tahap 9C.2), modul GenAI di port 80
 ### Keterbatasan Live Gemini API
 Pada pengujian live request menggunakan `google-genai` SDK dan model `gemini-2.5-flash`, server Google AI Studio sempat mengalami kendala kapasitas (`503 UNAVAILABLE: The model is overloaded`). 
 Arsitektur GenAI ROKKUS telah dilengkapi dengan engine fallback deterministik yang secara otomatis mengambil alih proses sehingga aplikasi tidak pernah mengalami crash, sembari menjaga akurasi data inventaris UMKM.
+
+
+## Pengujian Out-of-Scope Chatbot (10 Pertanyaan)
+
+Chatbot WhatsApp (`WhatsAppAssistantService`) diuji menggunakan 10 pertanyaan di luar konteks UMKM ROKKUS pada `tests/test_rag_whatsapp_integration.py::test_out_of_scope_10_questions` (politik, pemrograman, cuaca, matematika, resep non-roti, olahraga, puisi, troubleshooting laptop, geografi, fisika). Seluruh 10 pertanyaan terklasifikasi sebagai `OUT_OF_SCOPE` dan ditolak dengan sopan dalam bahasa Indonesia.

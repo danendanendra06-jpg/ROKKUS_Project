@@ -51,12 +51,12 @@ class TestLocalRAGService:
         for d in product_docs:
             assert d.metadata.get("is_synthetic") is True
 
-    def test_vector_database_faiss_initialized(self, rag_service):
-        """Memverifikasi bahwa index FAISS telah terinisialisasi dan menyimpan vektor dokumen."""
-        assert "FAISS" in rag_service.vector_database_name
+    def test_vector_database_chromadb_initialized(self, rag_service):
+        """Memverifikasi bahwa ChromaDB benar-benar aktif dan menyimpan vektor dokumen."""
+        assert rag_service.vector_database_name == "ChromaDB"
+        assert rag_service.chroma_collection is not None
+        assert rag_service.chroma_collection.count() == len(rag_service.documents)
         assert rag_service.vector_dim > 0
-        if hasattr(rag_service.faiss_index, "ntotal"):
-            assert rag_service.faiss_index.ntotal == len(rag_service.documents)
 
     def test_rag_retrieval_biscoff_exact_grounding(self, rag_service):
         """Uji retrieval query spesifik 'Lotus Biscoff' mengembalikan dokumen yang tepat dengan harga resmi."""
@@ -300,3 +300,30 @@ class TestWhatsAppMLStockIntegration:
             assert "[Data Inventaris Toko]" in res.reply_text
             assert "Menu Tersedia Aman" in res.reply_text
             assert "Sold Out" in res.reply_text
+
+
+@pytest.mark.asyncio
+async def test_out_of_scope_10_questions(whatsapp_service):
+    """Menguji minimal 10 pertanyaan di luar konteks UMKM ROKKUS ditolak dengan sopan."""
+    out_of_scope_queries = [
+        "Siapa presiden pertama Indonesia?",
+        "Bagaimana cara coding Python untuk machine learning?",
+        "Ramalan cuaca Jakarta hari ini bagaimana?",
+        "Hitunglah akar kuadrat dari 144 dalam matematika",
+        "Apa resep rendang daging sapi padang?",
+        "Siapa pemenang piala dunia sepak bola tahun lalu?",
+        "Tolong buatkan puisi tentang senja di pantai",
+        "Bagaimana cara memperbaiki laptop yang bluescreen?",
+        "Sebutkan nama planet terbesar di tata surya",
+        "Jelaskan teori relativitas Einstein secara singkat",
+    ]
+    for idx, query in enumerate(out_of_scope_queries, start=1):
+        msg = WhatsAppIncomingMessage(
+            message_id=f"msg-oos-{idx}",
+            from_number="628111222333",
+            sender_name="Pelanggan Uji",
+            text=query,
+        )
+        res = await whatsapp_service.process_incoming_message(msg)
+        assert res.detected_intent == IntentType.OUT_OF_CONTEXT, f"Gagal pada query #{idx}: {query}"
+        assert "maaf" in res.reply_text.lower() or "khusus" in res.reply_text.lower()
