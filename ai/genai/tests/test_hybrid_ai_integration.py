@@ -199,3 +199,115 @@ def test_summary_endpoint_calls_hybrid_ml_and_fallback():
     finally:
         app.dependency_overrides.clear()
 
+
+def test_summary_endpoint_with_and_without_7d_history():
+    from fastapi.testclient import TestClient
+    from src.main import app
+    from src.api.v1.endpoints.summary import get_ml_integrator, get_summary_service
+    from src.services.summary_service import DailySummaryService
+    from src.services.summary_llm import MockSummaryLLMService
+
+    captured = []
+
+    class CaptureIntegrator(MLGenAIIntegrator):
+        def run_hybrid_ml_analysis(self, predict_inputs, forecast_inputs, horizon_days=7):
+            captured.append((len(predict_inputs), len(forecast_inputs)))
+            return super().run_hybrid_ml_analysis(predict_inputs, forecast_inputs, horizon_days=horizon_days)
+
+    app.dependency_overrides[get_ml_integrator] = lambda: CaptureIntegrator(ml_client=MLServiceClient(mock_mode=True))
+    app.dependency_overrides[get_summary_service] = lambda: DailySummaryService(llm_service=MockSummaryLLMService())
+    try:
+        client = TestClient(app)
+        # 1. Dengan histori 7 hari
+        res_with = client.post(
+            "/api/v1/summary/daily",
+            json={
+                "date": "2026-09-30",
+                "items": [{
+                    "id": "PR001",
+                    "name": "Lotus Biscoff",
+                    "category": "Roti Manis",
+                    "current_stock": 12.0,
+                    "minimum_stock": 5.0,
+                    "unit": "porsi",
+                    "total_masuk": 35.0,
+                    "total_keluar": 39.0,
+                    "avg_keluar_7h": 2.0,
+                    "total_masuk_7h": 10.0,
+                    "total_keluar_7h": 14.0,
+                }],
+            },
+        )
+        assert res_with.status_code == 200
+        body_with = res_with.json()
+        assert body_with["ml_predictions"] is not None
+        assert len(body_with["ml_predictions"]) == 1
+        assert body_with["ml_forecasts"] is not None
+        assert len(body_with["ml_forecasts"]) == 1
+        assert body_with["data"]["summary"]
+        # 2. Tanpa histori 7 hari (backward compatible)
+        res_without = client.post(
+            "/api/v1/summary/daily",
+            json={
+                "date": "2026-09-30",
+                "items": [{
+                    "id": "PR001",
+                    "name": "Lotus Biscoff",
+                    "category": "Roti Manis",
+                    "current_stock": 12.0,
+                    "minimum_stock": 5.0,
+                    "unit": "porsi",
+                }],
+            },
+        )
+        assert res_without.status_code == 200
+        body_without = res_without.json()
+        assert body_without["ml_predictions"] is None
+        assert body_without["ml_forecasts"] is None
+        assert captured == [(1, 1), (0, 0)]
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_summary_endpoint_ml_failure_returns_safe_fallback():
+    from fastapi.testclient import TestClient
+    from src.main import app
+    from src.api.v1.endpoints.summary import get_ml_integrator, get_summary_service
+    from src.services.summary_service import DailySummaryService
+    from src.services.summary_llm import MockSummaryLLMService
+
+    failing_integrator = MLGenAIIntegrator(
+        ml_client=MLServiceClient(base_url="http://127.0.0.1:59999", timeout=0.2, mock_mode=False)
+    )
+    app.dependency_overrides[get_ml_integrator] = lambda: failing_integrator
+    app.dependency_overrides[get_summary_service] = lambda: DailySummaryService(llm_service=MockSummaryLLMService())
+    try:
+        client = TestClient(app)
+        res = client.post(
+            "/api/v1/summary/daily",
+            json={
+                "date": "2026-09-30",
+                "items": [{
+                    "id": "PR001",
+                    "name": "Lotus Biscoff",
+                    "category": "Roti Manis",
+                    "current_stock": 12.0,
+                    "minimum_stock": 5.0,
+                    "unit": "porsi",
+                    "total_masuk": 35.0,
+                    "total_keluar": 39.0,
+                    "avg_keluar_7h": 2.0,
+                    "total_masuk_7h": 10.0,
+                    "total_keluar_7h": 14.0,
+                }],
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["status"] == "success"
+        assert body["ml_predictions"] is None
+        assert body["ml_forecasts"] is None
+        assert body["data"]["summary"]
+    finally:
+        app.dependency_overrides.clear()
+

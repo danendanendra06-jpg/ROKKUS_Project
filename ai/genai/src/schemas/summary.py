@@ -2,7 +2,7 @@
 
 from datetime import date as date_type, datetime, timezone
 import math
-from typing import List, Optional, Literal
+from typing import Any, Dict, List, Optional, Literal
 from pydantic import BaseModel, Field, field_validator
 
 from ..core.rules import StockStatus, STOCK_STATUS_DESCRIPTIONS
@@ -16,6 +16,11 @@ class DailyStockItemInput(BaseModel):
     unit: str = Field(..., description="Satuan unit barang, misal kg, porsi, pcs")
     category: Optional[str] = Field(default="umum", description="Kategori barang opsional")
     id: Optional[str] = Field(default=None, description="Kode unik item jika ada")
+    total_masuk: Optional[float] = Field(default=None, ge=0, description="Total barang masuk (opsional untuk ML)")
+    total_keluar: Optional[float] = Field(default=None, ge=0, description="Total barang keluar (opsional untuk ML)")
+    avg_keluar_7h: Optional[float] = Field(default=None, ge=0, description="Rata-rata keluar 7 hari terakhir (opsional untuk ML)")
+    total_masuk_7h: Optional[float] = Field(default=None, ge=0, description="Total masuk 7 hari terakhir (opsional untuk ML)")
+    total_keluar_7h: Optional[float] = Field(default=None, ge=0, description="Total keluar 7 hari terakhir (opsional untuk ML)")
 
     @field_validator("name", "unit", mode="before")
     @classmethod
@@ -123,3 +128,11 @@ class DailyStockSummaryResponse(BaseModel):
     """Kontrak respons standar API untuk Daily Stock Summary."""
     status: Literal["success", "error"] = "success"
     data: DailySummaryData
+    ml_predictions: Optional[List[Dict[str, Any]]] = Field(
+        default=None,
+        description="Hasil prediksi status stok dari model ML terlatih (opsional)",
+    )
+    ml_forecasts: Optional[List[Dict[str, Any]]] = Field(
+        default=None,
+        description="Hasil forecasting stok 7 hari dari model ML terlatih (opsional)",
+    )

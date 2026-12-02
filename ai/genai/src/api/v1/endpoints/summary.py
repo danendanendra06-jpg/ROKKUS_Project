@@ -66,17 +66,30 @@ async def generate_daily_stock_summary(
 ) -> DailyStockSummaryResponse:
     """Endpoint untuk menghasilkan ringkasan stok harian."""
     try:
-        ds_rows = [
-            {
-                "product_id": item.id or f"ITEM_{idx + 1}",
+        ds_rows = []
+        features_7d = {}
+        for idx, item in enumerate(request.items):
+            pid = item.id or f"ITEM_{idx + 1}"
+            ds_rows.append({
+                "product_id": pid,
                 "product_name": item.name,
                 "category": item.category,
                 "stok_akhir": item.current_stock,
                 "batas_minimum": item.minimum_stock,
-            }
-            for idx, item in enumerate(request.items)
-        ]
-        predict_in, forecast_in, _ = ml_integrator.build_ml_inputs_from_ds(ds_rows, {})
+                "total_masuk": item.total_masuk if item.total_masuk is not None else 0.0,
+                "total_keluar": item.total_keluar if item.total_keluar is not None else 0.0,
+            })
+            if (
+                item.avg_keluar_7h is not None
+                and item.total_masuk_7h is not None
+                and item.total_keluar_7h is not None
+            ):
+                features_7d[pid] = {
+                    "avg_keluar_7h": item.avg_keluar_7h,
+                    "total_masuk_7h": item.total_masuk_7h,
+                    "total_keluar_7h": item.total_keluar_7h,
+                }
+        predict_in, forecast_in, _ = ml_integrator.build_ml_inputs_from_ds(ds_rows, features_7d)
         ml_result = ml_integrator.run_hybrid_ml_analysis(predict_in, forecast_in, horizon_days=7)
         return service.generate_summary(
             request,

@@ -256,6 +256,8 @@ class DailySummaryService:
         return DailyStockSummaryResponse(
             status="success",
             data=data,
+            ml_predictions=ml_predictions,
+            ml_forecasts=ml_forecasts,
         )
 
     def _format_structured_actions(
