@@ -84,6 +84,7 @@ class SummaryOutputGuardrail:
         raw_output: str | dict,
         valid_item_refs: Dict[str, Any],
         processed_items_by_ref: Optional[Dict[str, Any]] = None,
+        ml_forecasts: Optional[List[Dict[str, Any]]] = None,
     ) -> GuardrailValidationResult:
         """Memvalidasi output LLM secara komprehensif.
 
@@ -154,11 +155,20 @@ class SummaryOutputGuardrail:
                     )
 
         # 4. Validasi Klaim Waktu Spekulatif (Speculative Timeframe)
+        allowed_horizons = {
+            int(f["horizon_days"])
+            for f in (ml_forecasts or [])
+            if isinstance(f, dict) and f.get("horizon_days") is not None
+        }
         for pattern in self.SPECULATIVE_TIMEFRAME_PATTERNS:
-            match = pattern.search(text_to_check)
-            if match:
+            for match in pattern.finditer(text_to_check):
+                matched_str = match.group(0)
+                # Izinkan hanya jika cocok dengan horizon_days resmi dari output ML (mis. "7 hari ke depan")
+                horizon_match = re.match(r"^(\d+)\s*hari\s*ke\s*depan$", matched_str, re.IGNORECASE)
+                if horizon_match and int(horizon_match.group(1)) in allowed_horizons:
+                    continue
                 violations.append(
-                    f"Terdeteksi prediksi spekulatif ketahanan stok: '{match.group(0)}'."
+                    f"Terdeteksi prediksi spekulatif ketahanan stok: '{matched_str}'."
                 )
 
         # 5. Validasi Keselarasan Logika Rekomendasi (Sanity Check)

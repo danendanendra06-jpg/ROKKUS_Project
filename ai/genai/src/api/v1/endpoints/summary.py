@@ -1,8 +1,10 @@
 """Endpoint untuk layanan Daily Stock Summary."""
 
 import logging
+import os
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from ....adapters.ml_integration_adapter import MLGenAIIntegrator, MLServiceClient
 from ....core.config import settings
 from ....schemas.summary import (
     DailyStockSummaryRequest,
@@ -39,6 +41,13 @@ def get_summary_service() -> DailySummaryService:
     return DailySummaryService(llm_service=MockSummaryLLMService())
 
 
+def get_ml_integrator() -> MLGenAIIntegrator:
+    """Dependency provider untuk orkestrator Hybrid AI (ML + GenAI)."""
+    ml_url = os.environ.get("ML_SERVICE_URL", "http://127.0.0.1:8001")
+    mock_mode = os.environ.get("ML_MOCK_MODE", "false").strip().lower() in ("1", "true", "yes")
+    return MLGenAIIntegrator(ml_client=MLServiceClient(base_url=ml_url, timeout=5.0, mock_mode=mock_mode))
+
+
 @router.post(
     "/daily",
     response_model=DailyStockSummaryResponse,
@@ -53,10 +62,40 @@ def get_summary_service() -> DailySummaryService:
 async def generate_daily_stock_summary(
     request: DailyStockSummaryRequest,
     service: DailySummaryService = Depends(get_summary_service),
+    ml_integrator: MLGenAIIntegrator = Depends(get_ml_integrator),
 ) -> DailyStockSummaryResponse:
     """Endpoint untuk menghasilkan ringkasan stok harian."""
     try:
-        return service.generate_summary(request)
+        ds_rows = []
+        features_7d = {}
+        for idx, item in enumerate(request.items):
+            pid = item.id or f"ITEM_{idx + 1}"
+            ds_rows.append({
+                "product_id": pid,
+                "product_name": item.name,
+                "category": item.category,
+                "stok_akhir": item.current_stock,
+                "batas_minimum": item.minimum_stock,
+                "total_masuk": item.total_masuk if item.total_masuk is not None else 0.0,
+                "total_keluar": item.total_keluar if item.total_keluar is not None else 0.0,
+            })
+            if (
+                item.avg_keluar_7h is not None
+                and item.total_masuk_7h is not None
+                and item.total_keluar_7h is not None
+            ):
+                features_7d[pid] = {
+                    "avg_keluar_7h": item.avg_keluar_7h,
+                    "total_masuk_7h": item.total_masuk_7h,
+                    "total_keluar_7h": item.total_keluar_7h,
+                }
+        predict_in, forecast_in, _ = ml_integrator.build_ml_inputs_from_ds(ds_rows, features_7d)
+        ml_result = ml_integrator.run_hybrid_ml_analysis(predict_in, forecast_in, horizon_days=7)
+        return service.generate_summary(
+            request,
+            ml_predictions=ml_result.get("ml_predictions") or None,
+            ml_forecasts=ml_result.get("ml_forecasts") or None,
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

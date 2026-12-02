@@ -9,8 +9,9 @@ dan pemisahan semantik antara:
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 import logging
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..schemas.ml_integration import (
     MLForecastItemInput,
@@ -272,3 +273,181 @@ class MLGenAIIntegrator:
             logger.warning(f"[MLGenAIIntegrator] Gagal memperkaya ringkasan dengan ML: {e}")
             # Resilience fallback: kembalikan response GenAI asli tanpa gagal
             return summary_response, f"Layanan ML tidak tersedia atau gagal: {e}"
+
+    @staticmethod
+    def compute_7d_features_from_transactions(
+        transactions: List[Dict[str, Any]],
+        reference_date: Optional[datetime] = None,
+    ) -> Dict[str, Dict[str, float]]:
+        """Menghitung total_masuk_7h, total_keluar_7h, dan avg_keluar_7h per product_id secara deterministik."""
+        if not transactions:
+            return {}
+
+        parsed_rows: List[Tuple[str, datetime, str, float]] = []
+        for row in transactions:
+            pid = str(row.get("product_id", "")).strip()
+            tgl_raw = row.get("tanggal")
+            jenis = str(row.get("jenis_transaksi", "")).strip().upper()
+            try:
+                jumlah = float(row.get("jumlah", 0))
+            except (TypeError, ValueError):
+                continue
+            if not pid or not tgl_raw or jenis not in ("MASUK", "KELUAR") or jumlah < 0:
+                continue
+            try:
+                tgl_dt = datetime.fromisoformat(str(tgl_raw).split(".")[0])
+            except ValueError:
+                continue
+            parsed_rows.append((pid, tgl_dt, jenis, jumlah))
+
+        if not parsed_rows:
+            return {}
+
+        max_dt = reference_date or max(r[1] for r in parsed_rows)
+        window_start = (max_dt - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+        agg: Dict[str, Dict[str, float]] = {}
+        for pid, tgl_dt, jenis, jumlah in parsed_rows:
+            if pid not in agg:
+                agg[pid] = {"total_masuk_7h": 0.0, "total_keluar_7h": 0.0, "avg_keluar_7h": 0.0}
+            if tgl_dt >= window_start:
+                if jenis == "MASUK":
+                    agg[pid]["total_masuk_7h"] += jumlah
+                elif jenis == "KELUAR":
+                    agg[pid]["total_keluar_7h"] += jumlah
+
+        for pid, vals in agg.items():
+            vals["avg_keluar_7h"] = round(vals["total_keluar_7h"] / 7.0, 4)
+
+        return agg
+
+    @staticmethod
+    def map_ds_category_to_ml(ds_category: str) -> Optional[str]:
+        """Memetakan kategori DS ke kategori model ML hanya jika valid, tanpa menebak."""
+        cat = ds_category.strip().lower()
+        mapping = {
+            "roti manis": "roti_kukus",
+            "roti asin": "roti_kukus",
+            "roti_kukus": "roti_kukus",
+            "roti_bakar": "roti_bakar",
+        }
+        return mapping.get(cat)
+
+    def build_ml_inputs_from_ds(
+        self,
+        ds_rows: List[Dict[str, Any]],
+        features_7d: Dict[str, Dict[str, float]],
+    ) -> Tuple[List[MLItemFeatureInput], List[MLForecastItemInput], List[str]]:
+        """Membangun input /ml/predict-status dan /ml/forecast-stock secara jujur tanpa mengarang nilai."""
+        predict_inputs: List[MLItemFeatureInput] = []
+        forecast_inputs: List[MLForecastItemInput] = []
+        skipped_reasons: List[str] = []
+
+        for row in ds_rows:
+            pid = str(row.get("product_id", "")).strip()
+            pname = str(row.get("product_name", "")).strip()
+            bmin_raw = row.get("batas_minimum")
+            if bmin_raw is None:
+                skipped_reasons.append(f"{pid}: batas_minimum tidak tersedia di dataset DS.")
+                continue
+
+            try:
+                batas_min = float(bmin_raw)
+                stok_akhir = float(row["stok_akhir"])
+                total_masuk = float(row["total_masuk"])
+                total_keluar = float(row["total_keluar"])
+            except (KeyError, TypeError, ValueError) as e:
+                skipped_reasons.append(f"{pid}: kolom stok tidak lengkap/valid ({e}).")
+                continue
+
+            if batas_min <= 0:
+                skipped_reasons.append(f"{pid}: batas_minimum <= 0 tidak valid untuk rasio_stok.")
+                continue
+
+            ml_cat = self.map_ds_category_to_ml(str(row.get("category", "")))
+            if not ml_cat:
+                skipped_reasons.append(f"{pid}: kategori '{row.get('category')}' tidak memiliki pemetaan ML yang valid.")
+                continue
+
+            hist = features_7d.get(pid)
+            if not hist:
+                skipped_reasons.append(f"{pid}: histori transaksi 7 hari tidak tersedia.")
+                continue
+
+            forecast_inputs.append(
+                MLForecastItemInput(
+                    id_barang=pid,
+                    nama_barang=pname,
+                    batas_minimum=batas_min,
+                    stok_saat_ini=stok_akhir,
+                    barang_masuk=total_masuk,
+                    barang_keluar=total_keluar,
+                    avg_keluar_7h=hist["avg_keluar_7h"],
+                    total_masuk_7h=hist["total_masuk_7h"],
+                    total_keluar_7h=hist["total_keluar_7h"],
+                    kategori=ml_cat,
+                    rasa=pname,
+                )
+            )
+
+            if hist["avg_keluar_7h"] <= 0:
+                skipped_reasons.append(f"{pid}: avg_keluar_7h == 0 sehingga days_of_cover tidak terdefinisi untuk /ml/predict-status.")
+                continue
+
+            predict_inputs.append(
+                MLItemFeatureInput(
+                    stok_saat_ini=stok_akhir,
+                    batas_minimum=batas_min,
+                    barang_masuk=total_masuk,
+                    barang_keluar=total_keluar,
+                    avg_keluar_7h=hist["avg_keluar_7h"],
+                    days_of_cover=round(stok_akhir / hist["avg_keluar_7h"], 4),
+                    rasio_stok=round(stok_akhir / batas_min, 4),
+                    total_masuk_7h=hist["total_masuk_7h"],
+                    total_keluar_7h=hist["total_keluar_7h"],
+                    kategori=ml_cat,
+                    rasa=pname,
+                )
+            )
+
+        return predict_inputs, forecast_inputs, skipped_reasons
+
+    def run_hybrid_ml_analysis(
+        self,
+        predict_inputs: List[MLItemFeatureInput],
+        forecast_inputs: List[MLForecastItemInput],
+        horizon_days: int = 7,
+    ) -> Dict[str, Any]:
+        """Menjalankan /ml/predict-status dan /ml/forecast-stock (horizon=7) dengan fallback aman."""
+        ml_predictions: List[Dict[str, Any]] = []
+        ml_forecasts: List[Dict[str, Any]] = []
+        errors: List[str] = []
+
+        if predict_inputs:
+            try:
+                pred_res = self.ml_client.predict_status(MLPredictRequest(items=predict_inputs))
+                for item_in, pred in zip(predict_inputs, pred_res.prediksi):
+                    ml_predictions.append({
+                        "rasa": item_in.rasa,
+                        "status": pred.status,
+                        "probabilitas": pred.probabilitas,
+                        "versi_model": pred.versi_model,
+                    })
+            except Exception as e:
+                errors.append(f"predict-status gagal: {e}")
+
+        if forecast_inputs:
+            try:
+                fc_res = self.ml_client.forecast_stock(
+                    MLForecastRequest(items=forecast_inputs, horizon_days=horizon_days)
+                )
+                for res in fc_res.results:
+                    ml_forecasts.append(res.model_dump())
+            except Exception as e:
+                errors.append(f"forecast-stock gagal: {e}")
+
+        return {
+            "ml_predictions": ml_predictions,
+            "ml_forecasts": ml_forecasts,
+            "ml_errors": errors,
+        }

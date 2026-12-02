@@ -98,4 +98,28 @@ Berikut adalah ringkasan hasil pengujian aktual dan status verifikasi:
 2. **Pilihan Model Masa Depan**:
    - Jika konektivitas live Gemini diaktifkan pada produksi, disarankan menggunakan `gemini-2.5-flash` dengan fallback otomatis ke `gemini-2.0-flash` sebelum jatuh ke deterministic engine.
 3. **Kesiapan Modul**:
-   - Modul `ai/genai` telah memiliki proteksi guardrail, skema ketat, dan unit test lengkap (93 passed) sehingga siap digunakan baik dalam mode mock maupun mode live LLM.
+   - Modul `ai/genai` telah memiliki proteksi guardrail, skema ketat, dan unit test lengkap (117 passed) sehingga siap digunakan baik dalam mode mock maupun mode live LLM.
+
+---
+
+## 8. Analisis Keterbatasan Integrasi Model: Prediksi Stok Tabular vs Klasifikasi Intent NLP
+
+### Evaluasi Persyaratan Worksheet
+Pada worksheet Capstone Asah 2026 tercantum butir:
+> *"Menjadikan model AI yang dilatih di Main Quest sebagai model klasifikasi intent dengan minimal 4 intent..."*
+
+### Mengapa Model Main Quest Tidak Bisa Dipaksakan untuk Intent Teks?
+Secara teknis arsitektur machine learning, terdapat **perbedaan fundamental domain data**:
+1. **Model AI Main Quest (Klasifikasi Stok Tabular)**:
+   - **Tipe Data**: Data angka/tabel (tabular numerik).
+   - **Fitur Masukan (11 Kolom)**: `stok_saat_ini`, `batas_minimum`, `barang_masuk`, `barang_keluar`, `avg_keluar_7h`, `days_of_cover`, `rasio_stok`, `total_masuk_7h`, `total_keluar_7h`, `kategori`, `rasa`.
+   - **Keluaran**: Estimasi risiko stok produk (`aman`, `menipis`, `habis`).
+2. **Kebutuhan Intent Classification (Pemrosesan Bahasa Alami / NLP)**:
+   - **Tipe Data**: Kalimat teks percakapan bebas dari pelanggan (contoh: *"Berapa harga roti lotus?"* atau *"Saya mau pesan 2 porsi"*).
+   - **Keluaran**: Kategori maksud percakapan (`product_info`, `order_request`, `complaint`, `stock_summary`, `out_of_context`).
+
+### Keputusan Rekayasa yang Bertanggung Jawab
+Memaksakan input teks percakapan bebas ke dalam model tabular stok 11 angka adalah **pendekatan yang keliru dan merusak akurasi model**. Oleh karena itu:
+- Model klasifikasi stok Main Quest **tetap dipertahankan untuk tugas aslinya** (analisis dan prediksi stok toko).
+- Untuk perutean percakapan WhatsApp & Chatbot, modul GenAI membangun **Model AI Intent Classifier khusus teks (TF-IDF + Multinomial Naive Bayes)** yang dilatih pada ujaran percakapan UMKM ROKKUS.
+- Pendekatan ini menjaga integritas data, menghindari manipulasi buatan (*anti-fabrication*), dan memenuhi kebutuhan operasional sistem secara nyata.
