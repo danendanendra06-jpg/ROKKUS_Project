@@ -1,19 +1,18 @@
 export const LOW_STOCK_THRESHOLD = 50;
 
 export const ROLES = {
-  PENGELOLA: 'pengelola',
   PEMILIK: 'pemilik',
+  MANAJER: 'manajer',
 };
 
 export const ROLE_LABELS = {
-  [ROLES.PENGELOLA]: 'Manajer Stok',
   [ROLES.PEMILIK]: 'Pemilik',
+  [ROLES.MANAJER]: 'Manajer',
 };
 
 export const MENU_CATEGORIES = {
   ROTI_MANIS: 'Roti Manis',
   ROTI_ASIN: 'Roti Asin',
-  TAMBAHAN: 'Tambahan',
 };
 
 export const COOKING_METHODS = ['Kukus', 'Bakar'];
@@ -29,6 +28,6 @@ export const TOPPING_STATUS = {
 export const TOPPING_UNITS = ['pcs', 'toples', 'pack', 'kg'];
 
 export const DEMO_ACCOUNTS = [
-  { username: 'pengelola', role: 'pengelola', name: 'Budi Santoso', title: 'Manajer Stok' },
-  { username: 'pemilik', role: 'pemilik', name: 'Arif', title: 'Pemilik' },
+  { username: 'pemilik', role: 'pemilik', name: 'Pemilik ROKKUS', title: 'Pemilik' },
+  { username: 'manajer', role: 'manajer', name: 'Manajer Outlet', title: 'Manajer' },
 ];

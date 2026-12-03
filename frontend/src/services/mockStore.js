@@ -56,10 +56,11 @@ class MockStore {
     if (shouldSimulateLoadFail()) {
       throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
     }
+    const items = this.menuItems.filter((m) => m.category !== 'Tambahan');
     if (!category || category === 'Semua') {
-      return [...this.menuItems];
+      return [...items];
     }
-    return this.menuItems.filter((m) => m.category === category);
+    return items.filter((m) => m.category === category);
   }
 
   async createMenuItem(itemData) {
@@ -188,18 +189,15 @@ class MockStore {
 
     if (payload.type === 'keluar') {
       const items = payload.items || [];
-      // Calculate total bread reduced (Roti Manis + Roti Asin only, NOT Tambahan)
+      // Calculate total bread reduced (Roti Manis & Roti Asin)
       let totalBreadQty = 0;
       const detailsArr = [];
 
       items.forEach((item) => {
         const menuItem = this.menuItems.find((m) => m.id === item.menuItemId);
         if (menuItem && item.qty > 0) {
-          const isTambahan = menuItem.category === 'Tambahan';
-          if (!isTambahan) {
-            totalBreadQty += item.qty;
-          }
-          detailsArr.push(`${menuItem.name} ${item.qty}${isTambahan ? ' (Tambahan)' : ''}`);
+          totalBreadQty += item.qty;
+          detailsArr.push(`${menuItem.name} ${item.qty}`);
 
           // Update todaySales if date is today
           if ((payload.date || today) === today) {
@@ -272,7 +270,7 @@ class MockStore {
     return { ...topping };
   }
 
-  async createToppingPurchase({ toppingId, date, qty, unit, recordedBy }) {
+  async createToppingPurchase({ toppingId, date, qty, unit, hargaBeli, recordedBy }) {
     await this.delay();
     if (shouldSimulateSaveFail()) {
       throw new Error('Transaksi gagal disimpan. Silakan coba lagi.');
@@ -285,6 +283,10 @@ class MockStore {
       date: date || getTodayDateString(),
       qty: Number(qty),
       unit: unit || 'kg',
+      hargaBeli:
+        hargaBeli !== undefined && hargaBeli !== null && hargaBeli !== ''
+          ? Number(hargaBeli)
+          : null,
       recordedBy: recordedBy || 'Budi Santoso',
     };
 

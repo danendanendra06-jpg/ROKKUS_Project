@@ -1,19 +1,106 @@
-import { USE_MOCK, apiRequest } from './apiClient';
+import { USE_MOCK, apiRequest, shouldSimulateAiFail } from './apiClient';
 import { mockStore } from './mockStore';
+import { getTodayDateString } from '../utils/date';
+
+const MENU_CATEGORIES = ['Roti Manis', 'Roti Asin'];
 
 export const dashboardService = {
   async getSummary() {
-    if (USE_MOCK) {
-      return mockStore.getDashboardSummary();
-    }
-    return apiRequest('/dashboard/summary');
+    if (USE_MOCK) return mockStore.getDashboardSummary();
+
+    const [dashRes, trxRes] = await Promise.all([
+      apiRequest('/dashboard/summary'),
+      apiRequest('/transactions'),
+    ]);
+
+    const daftarStok = dashRes?.data?.daftar_stok || [];
+    const allTrx = trxRes?.data || [];
+    const today = getTodayDateString();
+
+    const breadItem = daftarStok.find(
+      (i) =>
+        i.kategori === 'bahan_utama' ||
+        i.nama_barang?.toLowerCase().includes('roti hijau pandan')
+    );
+
+    const todayBreadTrx = breadItem
+      ? allTrx.filter(
+          (t) => t.item_id === breadItem.id && (t.created_at || '').slice(0, 10) === today
+        )
+      : [];
+
+    const masukHariIni = todayBreadTrx
+      .filter((t) => t.tipe_transaksi === 'masuk')
+      .reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
+
+    const keluarHariIni = todayBreadTrx
+      .filter((t) => t.tipe_transaksi === 'keluar')
+      .reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
+
+    const todayKeluar = allTrx.filter(
+      (t) => t.tipe_transaksi === 'keluar' && (t.created_at || '').slice(0, 10) === today
+    );
+
+    const topSales = daftarStok
+      .filter((item) => MENU_CATEGORIES.includes(item.kategori))
+      .map((item) => {
+        const regex = new RegExp(`${item.nama_barang}\\s+(\\d+)`, 'i');
+        const sales = todayKeluar.reduce((sum, trx) => {
+          const match = (trx.catatan || '').match(regex);
+          return sum + (match ? Number(match[1]) : 0);
+        }, 0);
+        return { name: item.nama_barang, category: item.kategori, sales };
+      })
+      .filter((m) => m.sales > 0)
+      .sort((a, b) => b.sales - a.sales)
+      .slice(0, 7);
+
+    const recentTransactions = allTrx.slice(0, 5).map((t) => {
+      const iso = t.created_at ? new Date(t.created_at) : new Date();
+      const yyyy = iso.getFullYear();
+      const mm = String(iso.getMonth() + 1).padStart(2, '0');
+      const dd = String(iso.getDate()).padStart(2, '0');
+      const hh = String(iso.getHours()).padStart(2, '0');
+      const min = String(iso.getMinutes()).padStart(2, '0');
+
+      return {
+        id: t.id,
+        datetime: `${yyyy}-${mm}-${dd} ${hh}:${min}`,
+        type: t.tipe_transaksi,
+        totalQty: Number(t.jumlah || 0),
+        details: t.catatan || t.nama_barang || '-',
+        stockAfter: t.stok_sesudah,
+        recordedBy: t.dicatat_oleh || 'Pemilik ROKKUS',
+      };
+    });
+
+    return {
+      stock: breadItem?.stok_terkini ?? 0,
+      masukHariIni,
+      keluarHariIni,
+      topSales,
+      recentTransactions,
+    };
   },
 
   async getAiSummary(shouldFail = false) {
-    if (USE_MOCK) {
-      return mockStore.getAiSummary(shouldFail);
+    if (USE_MOCK) return mockStore.getAiSummary(shouldFail);
+
+    if (shouldFail || shouldSimulateAiFail()) {
+      throw new Error('Layanan AI tidak dapat dihubungi saat ini.');
     }
-    const query = shouldFail ? '?simulateAiFail=1' : '';
-    return apiRequest(`/dashboard/ai-summary${query}`);
+
+    const res = await apiRequest('/dashboard/ai-summary');
+    const ai = res?.data?.ai;
+
+    if (!ai?.ringkasan_harian) {
+      throw new Error(ai?.message || 'Layanan AI tidak tersedia saat ini.');
+    }
+
+    return {
+      generatedAt: new Date().toISOString(),
+      summary: ai.ringkasan_harian,
+      recommendations: ai.saran_aksi || [],
+    };
   },
 };

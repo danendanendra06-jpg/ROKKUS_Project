@@ -17,6 +17,7 @@ import {
   Sparkles,
   Flame,
   AlertCircle,
+  Boxes,
 } from 'lucide-react';
 
 export default function DaftarStok() {
@@ -96,9 +97,6 @@ export default function DaftarStok() {
       [MENU_CATEGORIES.ROTI_ASIN]: menuItems.filter(
         (m) => m.category === MENU_CATEGORIES.ROTI_ASIN
       ).length,
-      [MENU_CATEGORIES.TAMBAHAN]: menuItems.filter(
-        (m) => m.category === MENU_CATEGORIES.TAMBAHAN
-      ).length,
     };
   }, [menuItems]);
 
@@ -159,7 +157,11 @@ export default function DaftarStok() {
       if (editingMenu) {
         const updated = await menuService.updateMenuItem(editingMenu.id, menuForm);
         setMenuItems((prev) =>
-          prev.map((m) => (m.id === updated.id ? updated : m))
+          prev.map((m) =>
+            m.id === updated.id
+              ? { ...updated, todaySales: m.todaySales ?? updated.todaySales }
+              : m
+          )
         );
         addToast(`Menu "${updated.name}" berhasil diubah!`, 'success');
       } else {
@@ -229,7 +231,7 @@ export default function DaftarStok() {
           <div>
             <h3 className="text-xl font-bold text-slate-800">Daftar Menu Gerai</h3>
             <p className="text-sm text-slate-500">
-              Kelola daftar menu roti manis, roti asin, dan topping tambahan
+              Kelola daftar menu roti manis dan roti asin gerai
             </p>
           </div>
 
@@ -247,7 +249,7 @@ export default function DaftarStok() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-2">
           {/* Tabs */}
           <div className="inline-flex p-1 bg-brand-cream rounded-2xl gap-1 overflow-x-auto max-w-full">
-            {['Semua', MENU_CATEGORIES.ROTI_MANIS, MENU_CATEGORIES.ROTI_ASIN, MENU_CATEGORIES.TAMBAHAN].map(
+            {['Semua', MENU_CATEGORIES.ROTI_MANIS, MENU_CATEGORIES.ROTI_ASIN].map(
               (tab) => {
                 const isActive = activeTab === tab;
                 return (
@@ -394,6 +396,7 @@ export default function DaftarStok() {
         isOpen={isEditInitialStockOpen}
         onClose={() => setIsEditInitialStockOpen(false)}
         title="Ubah Stok Awal Roti"
+        icon={Boxes}
       >
         <form onSubmit={handleSaveInitialStock} className="space-y-4">
           <p className="text-xs text-slate-500 leading-relaxed">
@@ -440,6 +443,7 @@ export default function DaftarStok() {
         isOpen={isMenuModalOpen}
         onClose={() => setIsMenuModalOpen(false)}
         title={editingMenu ? 'Ubah Menu' : 'Tambah Menu Baru'}
+        icon={editingMenu ? Pencil : Plus}
       >
         <form onSubmit={handleSaveMenu} className="space-y-4">
           {menuFormError && (
@@ -482,9 +486,6 @@ export default function DaftarStok() {
               </option>
               <option value={MENU_CATEGORIES.ROTI_ASIN}>
                 {MENU_CATEGORIES.ROTI_ASIN}
-              </option>
-              <option value={MENU_CATEGORIES.TAMBAHAN}>
-                {MENU_CATEGORIES.TAMBAHAN}
               </option>
             </select>
           </div>

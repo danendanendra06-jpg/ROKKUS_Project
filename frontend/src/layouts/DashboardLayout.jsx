@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 export default function DashboardLayout() {
-  const { user, isPengelola, isPemilik, logout } = useAuth();
+  const { user, isPemilik, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const navigate = useNavigate();
@@ -28,7 +28,7 @@ export default function DashboardLayout() {
   };
 
   // Navigation items based on role
-  const navItems = isPengelola
+  const navItems = isPemilik
     ? [
         {
           name: 'Daftar Stok',
@@ -97,7 +97,7 @@ export default function DashboardLayout() {
         <div className="px-5 pt-4 pb-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-medium text-white/90">
             <span className="w-2 h-2 rounded-full bg-brand-light animate-pulse" />
-            <span>Mode {isPengelola ? 'Pengelola (Aktif)' : 'Pemilik (Lihat)'}</span>
+            <span>Mode {isPemilik ? 'Pemilik (Aktif)' : 'Manajer (Pantau)'}</span>
           </div>
         </div>
 

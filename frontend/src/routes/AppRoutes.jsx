@@ -21,7 +21,7 @@ function RootRedirect() {
   if (loading) return null;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-  if (user?.role === ROLES.PEMILIK) {
+  if (user?.role === ROLES.MANAJER) {
     return <Navigate to="/dashboard" replace />;
   }
   return <Navigate to="/daftar-stok" replace />;
@@ -44,11 +44,11 @@ export default function AppRoutes() {
         <Route path="/" element={<RootRedirect />} />
         <Route path="/akses-ditolak" element={<AksesDitolak />} />
 
-        {/* Pengelola Only routes */}
+        {/* Pemilik Only routes (Full Access) */}
         <Route
           path="/daftar-stok"
           element={
-            <ProtectedRoute allowedRoles={[ROLES.PENGELOLA]}>
+            <ProtectedRoute allowedRoles={[ROLES.PEMILIK]}>
               <DaftarStok />
             </ProtectedRoute>
           }
@@ -56,17 +56,17 @@ export default function AppRoutes() {
         <Route
           path="/catat-transaksi"
           element={
-            <ProtectedRoute allowedRoles={[ROLES.PENGELOLA]}>
+            <ProtectedRoute allowedRoles={[ROLES.PEMILIK]}>
               <CatatTransaksi />
             </ProtectedRoute>
           }
         />
 
-        {/* Shared routes (Pengelola & Pemilik) */}
+        {/* Shared routes (Pemilik & Manajer) */}
         <Route
           path="/riwayat"
           element={
-            <ProtectedRoute allowedRoles={[ROLES.PENGELOLA, ROLES.PEMILIK]}>
+            <ProtectedRoute allowedRoles={[ROLES.PEMILIK, ROLES.MANAJER]}>
               <RiwayatTransaksi />
             </ProtectedRoute>
           }
@@ -74,17 +74,17 @@ export default function AppRoutes() {
         <Route
           path="/stok-topping"
           element={
-            <ProtectedRoute allowedRoles={[ROLES.PENGELOLA, ROLES.PEMILIK]}>
+            <ProtectedRoute allowedRoles={[ROLES.PEMILIK, ROLES.MANAJER]}>
               <StokTopping />
             </ProtectedRoute>
           }
         />
 
-        {/* Pemilik Only routes */}
+        {/* Manajer Only routes (View-Only) */}
         <Route
           path="/dashboard"
           element={
-            <ProtectedRoute allowedRoles={[ROLES.PEMILIK]}>
+            <ProtectedRoute allowedRoles={[ROLES.MANAJER]}>
               <Dashboard />
             </ProtectedRoute>
           }

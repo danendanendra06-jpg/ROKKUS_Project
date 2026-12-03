@@ -11,16 +11,37 @@ import { calculateAverageRepurchaseDays } from '../utils/calculations';
 import { formatDateIndo, formatDaysAgo, getTodayDateString } from '../utils/date';
 import { TOPPING_STATUS, TOPPING_UNITS } from '../config/constants';
 import {
-  Layers,
   Plus,
   Search,
   Info,
   Calendar,
-  PackageCheck,
-  TrendingUp,
   AlertCircle,
-  Clock,
+  ShoppingBag,
 } from 'lucide-react';
+
+// Menyamakan format penulisan label status manual tanpa menghitung stok otomatis
+const formatManualStatus = (rawStatus) => {
+  const val = (rawStatus || '').toString().trim().toLowerCase();
+  if (val === 'hampir habis' || val === 'menipis') return TOPPING_STATUS.HAMPIR_HABIS;
+  if (val === 'habis') return TOPPING_STATUS.HABIS;
+  if (val === 'aman') return TOPPING_STATUS.AMAN;
+  return rawStatus || TOPPING_STATUS.AMAN;
+};
+
+// Pewarnaan ringkas untuk dropdown status manual
+const getStatusSelectStyle = (status) => {
+  const current = formatManualStatus(status);
+  if (current === TOPPING_STATUS.AMAN) {
+    return 'bg-emerald-50/80 text-emerald-700 border-emerald-200 hover:bg-emerald-100/60 focus:ring-emerald-400';
+  }
+  if (current === TOPPING_STATUS.HAMPIR_HABIS) {
+    return 'bg-amber-50/80 text-amber-800 border-amber-300 hover:bg-amber-100/60 focus:ring-amber-400';
+  }
+  if (current === TOPPING_STATUS.HABIS) {
+    return 'bg-red-50/80 text-red-700 border-red-200 hover:bg-red-100/60 focus:ring-red-400';
+  }
+  return 'bg-white text-slate-700 border-slate-200 focus:ring-brand-light';
+};
 
 export default function StokTopping() {
   const [toppings, setToppings] = useState([]);
@@ -31,21 +52,22 @@ export default function StokTopping() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua');
 
-  // Purchase Modal State (Pengelola Only)
+  // Purchase Modal State (Pemilik Only)
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [purchaseForm, setPurchaseForm] = useState({
     toppingId: '',
     date: getTodayDateString(),
     qty: '',
     unit: 'kg',
+    hargaBeli: '',
   });
   const [purchaseError, setPurchaseError] = useState('');
   const [isSavingPurchase, setIsSavingPurchase] = useState(false);
 
-  // Status Change State (Pengelola Only)
+  // Status Change State (Pemilik Only)
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
 
-  const { isPengelola, user } = useAuth();
+  const { isPemilik, user } = useAuth();
   const { addToast } = useToast();
   const todayStr = getTodayDateString();
 
@@ -54,9 +76,13 @@ export default function StokTopping() {
       setLoading(true);
       setError(null);
       const data = await toppingService.getToppings();
-      setToppings(data || []);
-      if (data && data.length > 0 && !purchaseForm.toppingId) {
-        setPurchaseForm((prev) => ({ ...prev, toppingId: data[0].id }));
+      const formattedData = (Array.isArray(data) ? data : []).map((item) => ({
+        ...item,
+        status: formatManualStatus(item.status),
+      }));
+      setToppings(formattedData);
+      if (formattedData.length > 0 && !purchaseForm.toppingId) {
+        setPurchaseForm((prev) => ({ ...prev, toppingId: formattedData[0].id }));
       }
     } catch (err) {
       setError(err.message || 'Gagal memuat data. Periksa koneksi lalu coba lagi.');
@@ -72,11 +98,12 @@ export default function StokTopping() {
   // Filtered Toppings
   const filteredToppings = useMemo(() => {
     return toppings.filter((top) => {
-      const matchSearch = top.name
+      const matchSearch = (top.name || '')
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
+      const itemStatus = formatManualStatus(top.status);
       const matchStatus =
-        statusFilter === 'Semua' ? true : top.status === statusFilter;
+        statusFilter === 'Semua' ? true : itemStatus === statusFilter;
       return matchSearch && matchStatus;
     });
   }, [toppings, searchQuery, statusFilter]);
@@ -85,22 +112,60 @@ export default function StokTopping() {
   const statusCounts = useMemo(() => {
     return {
       Semua: toppings.length,
-      [TOPPING_STATUS.AMAN]: toppings.filter((t) => t.status === TOPPING_STATUS.AMAN).length,
-      [TOPPING_STATUS.HAMPIR_HABIS]: toppings.filter((t) => t.status === TOPPING_STATUS.HAMPIR_HABIS).length,
-      [TOPPING_STATUS.HABIS]: toppings.filter((t) => t.status === TOPPING_STATUS.HABIS).length,
+      [TOPPING_STATUS.AMAN]: toppings.filter(
+        (t) => formatManualStatus(t.status) === TOPPING_STATUS.AMAN
+      ).length,
+      [TOPPING_STATUS.HAMPIR_HABIS]: toppings.filter(
+        (t) => formatManualStatus(t.status) === TOPPING_STATUS.HAMPIR_HABIS
+      ).length,
+      [TOPPING_STATUS.HABIS]: toppings.filter(
+        (t) => formatManualStatus(t.status) === TOPPING_STATUS.HABIS
+      ).length,
     };
   }, [toppings]);
 
-  // Handle Quick Status Change (Pengelola Only)
+  // Perubahan Status Manual oleh Pemilik
   const handleStatusChange = async (toppingId, newStatus) => {
+    const previousToppings = [...toppings];
+    const targetTopping = toppings.find((t) => t.id === toppingId);
+
+    setToppings((prev) =>
+      prev.map((t) =>
+        t.id === toppingId ? { ...t, status: newStatus } : t
+      )
+    );
+
     try {
       setUpdatingStatusId(toppingId);
-      const updated = await toppingService.updateToppingStatus(toppingId, newStatus);
+      const response = await toppingService.updateToppingStatus(toppingId, newStatus);
+      const updatedObj =
+        response?.data && typeof response.data === 'object'
+          ? response.data
+          : response && typeof response === 'object'
+          ? response
+          : {};
+
       setToppings((prev) =>
-        prev.map((t) => (t.id === updated.id ? updated : t))
+        prev.map((t) =>
+          t.id === toppingId
+            ? {
+                ...t,
+                ...updatedObj,
+                id: t.id,
+                name: updatedObj.name || t.name,
+                purchases: updatedObj.purchases ?? t.purchases,
+                status: formatManualStatus(updatedObj.status || newStatus),
+              }
+            : t
+        )
       );
-      addToast(`Status "${updated.name}" diubah menjadi ${newStatus}`, 'success');
+
+      addToast(
+        `Status "${targetTopping?.name || 'Topping'}" diubah menjadi ${newStatus}`,
+        'success'
+      );
     } catch (err) {
+      setToppings(previousToppings);
       addToast(err.message || 'Gagal mengubah status topping', 'error');
     } finally {
       setUpdatingStatusId(null);
@@ -114,12 +179,13 @@ export default function StokTopping() {
       date: getTodayDateString(),
       qty: '',
       unit: 'kg',
+      hargaBeli: '',
     });
     setPurchaseError('');
     setIsPurchaseModalOpen(true);
   };
 
-  // Save Purchase
+  // Save Purchase (Hanya mencatat riwayat beli tanpa mengubah status manual)
   const handleSavePurchase = async (e) => {
     e.preventDefault();
     const qty = parseFloat(purchaseForm.qty);
@@ -128,6 +194,16 @@ export default function StokTopping() {
       return;
     }
 
+    const hargaBeli = parseFloat(purchaseForm.hargaBeli);
+    if (isNaN(hargaBeli) || hargaBeli < 0) {
+      setPurchaseError('Harga pembelian wajib diisi dan tidak boleh negatif');
+      return;
+    }
+
+    const currentManualStatuses = new Map(
+      toppings.map((t) => [t.id, formatManualStatus(t.status)])
+    );
+
     try {
       setIsSavingPurchase(true);
       await toppingService.createToppingPurchase({
@@ -135,11 +211,17 @@ export default function StokTopping() {
         date: purchaseForm.date,
         qty,
         unit: purchaseForm.unit,
-        recordedBy: user?.name || 'Budi Santoso',
+        hargaBeli,
+        recordedBy: user?.name || 'Pemilik ROKKUS',
       });
 
-      // Reload toppings to refresh purchase calculations
-      await loadToppings();
+      const data = await toppingService.getToppings();
+      const refreshed = (Array.isArray(data) ? data : []).map((item) => ({
+        ...item,
+        status: currentManualStatuses.get(item.id) || formatManualStatus(item.status),
+      }));
+      setToppings(refreshed);
+
       setIsPurchaseModalOpen(false);
       addToast('Pembelian topping berhasil dicatat!', 'success');
     } catch (err) {
@@ -183,8 +265,8 @@ export default function StokTopping() {
           </p>
         </div>
 
-        {/* Pengelola CTA */}
-        {isPengelola && (
+        {/* Pemilik CTA */}
+        {isPemilik && (
           <button
             type="button"
             onClick={() => openPurchaseModal()}
@@ -202,7 +284,7 @@ export default function StokTopping() {
         <div className="text-xs sm:text-sm leading-relaxed">
           <p className="font-bold">Informasi Status Topping:</p>
           <p className="mt-0.5 text-amber-800">
-            Stok topping tidak dihitung otomatis. Status diisi manual oleh pengelola.
+            Stok topping tidak dihitung otomatis. Status diisi manual oleh pemilik.
             Informasi estimasi beli ulang dihitung berdasarkan riwayat pembelian sebelumnya.
           </p>
         </div>
@@ -213,34 +295,51 @@ export default function StokTopping() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Status Tabs */}
           <div className="inline-flex p-1 bg-brand-cream rounded-2xl gap-1 overflow-x-auto max-w-full">
-            {['Semua', TOPPING_STATUS.AMAN, TOPPING_STATUS.HAMPIR_HABIS, TOPPING_STATUS.HABIS].map(
-              (status) => {
-                const isActive = statusFilter === status;
-                return (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => setStatusFilter(status)}
-                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 ${
-                      isActive
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <span>{status}</span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                        isActive
-                          ? 'bg-brand-cream text-brand-dark'
-                          : 'bg-slate-200/70 text-slate-600'
-                      }`}
-                    >
-                      {statusCounts[status] || 0}
-                    </span>
-                  </button>
-                );
+            {[
+              'Semua',
+              TOPPING_STATUS.AMAN,
+              TOPPING_STATUS.HAMPIR_HABIS,
+              TOPPING_STATUS.HABIS,
+            ].map((status) => {
+              const isActive = statusFilter === status;
+
+              let badgeColor = 'bg-slate-200/70 text-slate-600';
+              if (status === TOPPING_STATUS.AMAN) {
+                badgeColor = isActive
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-emerald-50 text-emerald-700';
+              } else if (status === TOPPING_STATUS.HAMPIR_HABIS) {
+                badgeColor = isActive
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-amber-50 text-amber-700';
+              } else if (status === TOPPING_STATUS.HABIS) {
+                badgeColor = isActive
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-red-50 text-red-600';
+              } else if (isActive) {
+                badgeColor = 'bg-brand-cream text-brand-dark';
               }
-            )}
+
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setStatusFilter(status)}
+                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 ${
+                    isActive
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>{status}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${badgeColor}`}
+                  >
+                    {statusCounts[status] || 0}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Search Box */}
@@ -284,15 +383,15 @@ export default function StokTopping() {
                   <th className="py-3.5 px-4">Terakhir Dibeli</th>
                   <th className="py-3.5 px-4 text-right">Jumlah Terakhir</th>
                   <th className="py-3.5 px-4 text-center">Rata-rata Beli Ulang</th>
-                  {isPengelola && (
+                  {isPemilik && (
                     <th className="py-3.5 px-4 sm:px-6 text-center">Aksi Cepat</th>
                   )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredToppings.map((top) => {
-                  // Last purchase calculation
-                  const sortedPurchases = top.purchases
+                  const currentStatus = formatManualStatus(top.status);
+                  const sortedPurchases = Array.isArray(top.purchases)
                     ? [...top.purchases].sort(
                         (a, b) => new Date(b.date) - new Date(a.date)
                       )
@@ -310,27 +409,49 @@ export default function StokTopping() {
                         {top.name}
                       </td>
 
-                      {/* Status */}
-                      <td className="py-3.5 px-4">
-                        {isPengelola ? (
-                          // Pengelola can change status via select
-                          <select
-                            value={top.status}
-                            disabled={updatingStatusId === top.id}
-                            onChange={(e) =>
-                              handleStatusChange(top.id, e.target.value)
-                            }
-                            className="text-xs font-semibold px-2.5 py-1 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-brand-light cursor-pointer"
-                          >
-                            <option value={TOPPING_STATUS.AMAN}>Aman</option>
-                            <option value={TOPPING_STATUS.HAMPIR_HABIS}>
-                              Hampir Habis
-                            </option>
-                            <option value={TOPPING_STATUS.HABIS}>Habis</option>
-                          </select>
+                      {/* Status Manual */}
+                      <td
+                        className="py-3.5 px-4"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {isPemilik ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <select
+                              value={currentStatus}
+                              disabled={updatingStatusId === top.id}
+                              onChange={(e) =>
+                                handleStatusChange(top.id, e.target.value)
+                              }
+                              className={`w-[124px] text-xs font-semibold px-2.5 py-1 rounded-xl border transition-colors focus:outline-none focus:ring-1 cursor-pointer disabled:opacity-60 ${getStatusSelectStyle(
+                                currentStatus
+                              )}`}
+                            >
+                              <option
+                                value={TOPPING_STATUS.AMAN}
+                                className="bg-white text-emerald-700 font-semibold"
+                              >
+                                Aman
+                              </option>
+                              <option
+                                value={TOPPING_STATUS.HAMPIR_HABIS}
+                                className="bg-white text-amber-800 font-semibold"
+                              >
+                                Hampir Habis
+                              </option>
+                              <option
+                                value={TOPPING_STATUS.HABIS}
+                                className="bg-white text-red-700 font-semibold"
+                              >
+                                Habis
+                              </option>
+                            </select>
+
+                            {updatingStatusId === top.id && (
+                              <span className="w-3.5 h-3.5 border-2 border-slate-300 border-t-brand-dark rounded-full animate-spin" />
+                            )}
+                          </div>
                         ) : (
-                          // Pemilik is strictly VIEW ONLY
-                          <StatusBadge status={top.status} size="sm" />
+                          <StatusBadge status={currentStatus} size="sm" />
                         )}
                       </td>
 
@@ -353,12 +474,20 @@ export default function StokTopping() {
                       {/* Jumlah Pembelian Terakhir */}
                       <td className="py-3.5 px-4 text-right font-bold text-slate-800 tabular-nums">
                         {lastPurchase ? (
-                          <>
-                            {lastPurchase.qty}{' '}
-                            <span className="text-xs font-normal text-slate-500">
-                              {lastPurchase.unit}
-                            </span>
-                          </>
+                          <div>
+                            <div>
+                              {lastPurchase.qty}{' '}
+                              <span className="text-xs font-normal text-slate-500">
+                                {lastPurchase.unit}
+                              </span>
+                            </div>
+                            {lastPurchase.hargaBeli !== null &&
+                              lastPurchase.hargaBeli !== undefined && (
+                                <div className="text-[11px] font-semibold text-emerald-700 mt-0.5">
+                                  Rp {new Intl.NumberFormat('id-ID').format(lastPurchase.hargaBeli)}
+                                </div>
+                              )}
+                          </div>
                         ) : (
                           <span className="text-slate-400">-</span>
                         )}
@@ -371,8 +500,8 @@ export default function StokTopping() {
                         </span>
                       </td>
 
-                      {/* Pengelola Aksi Tambah Pembelian Khusus */}
-                      {isPengelola && (
+                      {/* Pemilik Aksi Tambah Pembelian Khusus */}
+                      {isPemilik && (
                         <td className="py-3.5 px-4 sm:px-6 text-center">
                           <button
                             type="button"
@@ -392,12 +521,13 @@ export default function StokTopping() {
         )}
       </div>
 
-      {/* Modal: Catat Pembelian Topping (Pengelola Only) */}
-      {isPengelola && (
+      {/* Modal: Catat Pembelian Topping (Pemilik Only) */}
+      {isPemilik && (
         <Modal
           isOpen={isPurchaseModalOpen}
           onClose={() => setIsPurchaseModalOpen(false)}
           title="Catat Pembelian Topping"
+          icon={ShoppingBag}
         >
           <form onSubmit={handleSavePurchase} className="space-y-4">
             {purchaseError && (
@@ -484,6 +614,31 @@ export default function StokTopping() {
                     </option>
                   ))}
                 </select>
+              </div>
+            </div>
+
+            {/* Harga Pembelian (Rp) */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Harga Pembelian (Rp) <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                  Rp
+                </span>
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={purchaseForm.hargaBeli}
+                  onChange={(e) => {
+                    setPurchaseForm({ ...purchaseForm, hargaBeli: e.target.value });
+                    if (purchaseError) setPurchaseError('');
+                  }}
+                  placeholder="Contoh: 75000"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-bold tabular-nums"
+                  required
+                />
               </div>
             </div>
 
