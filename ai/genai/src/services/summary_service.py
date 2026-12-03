@@ -265,12 +265,22 @@ class DailySummaryService:
         actions: List[StructuredActionItem],
         valid_item_refs: Dict[str, ProcessedStockItem],
     ) -> List[str]:
-        """Memformat tindakan terstruktur menjadi list string untuk kompatibilitas respon."""
+        """Memformat tindakan terstruktur menjadi kalimat bahasa Indonesia yang natural tanpa kode teknis."""
+        action_labels = {
+            ActionType.RESTOCK_REVIEW: "Perlu cek stok ulang",
+            ActionType.MONITOR: "Pantau stok",
+            ActionType.NO_ACTION: "Stok aman",
+        }
         formatted: List[str] = []
-        for act in actions:
+        max_items = 5
+        for act in actions[:max_items]:
             target_item = valid_item_refs.get(act.target_item_ref)
             target_name = target_item.name if target_item else act.target_item_ref
-            formatted.append(f"[{act.action_type.value}] {target_name}: {act.notes}")
+            label = action_labels.get(act.action_type, "Tindak lanjut")
+            formatted.append(f"{label} untuk {target_name}: {act.notes}")
+
+        if len(actions) > max_items:
+            formatted.append(f"Serta {len(actions) - max_items} rekomendasi barang lainnya.")
 
         if not formatted:
             formatted.append("Pertahankan rotasi barang menggunakan metode FIFO (First In First Out).")
@@ -298,21 +308,25 @@ class DailySummaryService:
         )
 
         if empty_items:
+            shown_empty = empty_items[:3]
             empty_details = "; ".join(
                 f"{item.name} (sisa {item.current_stock} {item.unit})"
-                for item in empty_items
+                for item in shown_empty
             )
+            extra_empty = f", serta {len(empty_items) - 3} barang lainnya" if len(empty_items) > 3 else ""
             parts.append(
-                f"Stok habis dan butuh pengadaan darurat segera: {empty_details}."
+                f"Stok habis dan butuh pengadaan darurat segera: {empty_details}{extra_empty}."
             )
 
         if low_items:
+            shown_low = low_items[:3]
             low_details = "; ".join(
                 f"{item.name} (sisa {item.current_stock} {item.unit})"
-                for item in low_items
+                for item in shown_low
             )
+            extra_low = f", serta {len(low_items) - 3} barang lainnya" if len(low_items) > 3 else ""
             parts.append(
-                f"Stok menipis yang perlu dijadwalkan restock: {low_details}."
+                f"Stok menipis yang perlu dijadwalkan restock: {low_details}{extra_low}."
             )
 
         if safe_items and not empty_items and not low_items:

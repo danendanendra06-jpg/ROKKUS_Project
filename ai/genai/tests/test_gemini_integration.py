@@ -124,7 +124,7 @@ class TestGeminiIntegration(unittest.TestCase):
         # Verifikasi data terstruktur
         self.assertIn("Tepung Terigu", response.data.summary)
         self.assertEqual(len(response.data.suggested_actions), 2)
-        self.assertIn("[RESTOCK_REVIEW]", response.data.suggested_actions[0])
+        self.assertIn("Perlu cek stok ulang", response.data.suggested_actions[0])
 
     def test_gemini_timeout_triggers_deterministic_fallback(self):
         """Memastikan jika panggilan Gemini API mengalami timeout, sistem beralih ke fallback deterministik."""

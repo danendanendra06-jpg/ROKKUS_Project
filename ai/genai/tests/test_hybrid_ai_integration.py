@@ -311,3 +311,74 @@ def test_summary_endpoint_ml_failure_returns_safe_fallback():
     finally:
         app.dependency_overrides.clear()
 
+
+def test_natural_indonesian_actions_and_concise_narrative():
+    from datetime import date
+    from src.core.guardrails import ActionType, StructuredActionItem
+    from src.schemas.summary import DailyStockItemInput, DailyStockSummaryRequest
+    from src.services.summary_llm import BaseSummaryLLMService, MockSummaryLLMService
+    from src.services.summary_service import DailySummaryService
+
+    service = DailySummaryService(llm_service=MockSummaryLLMService())
+
+    # 1. Output rekomendasi tanpa kode teknis
+    formatted = service._format_structured_actions(
+        [
+            StructuredActionItem(
+                action_type=ActionType.RESTOCK_REVIEW,
+                target_item_ref="PR001",
+                notes="Segera restock",
+            ),
+            StructuredActionItem(
+                action_type=ActionType.MONITOR,
+                target_item_ref="PR002",
+                notes="Pantau harian",
+            ),
+            StructuredActionItem(
+                action_type=ActionType.NO_ACTION,
+                target_item_ref="PR003",
+                notes="Aman",
+            ),
+        ],
+        {},
+    )
+    joined = " ".join(formatted)
+    assert "[RESTOCK_REVIEW]" not in joined
+    assert "[MONITOR]" not in joined
+    assert "[NO_ACTION]" not in joined
+    assert "Perlu cek stok ulang" in joined
+
+    # 2. Ringkasan dengan banyak produk habis (5 produk EMPTY) + fallback saat LLM gagal
+    class FailingLLM(BaseSummaryLLMService):
+        @property
+        def provider_name(self) -> str:
+            return "failing-gemini"
+
+        async def generate_summary_json(self, system_prompt, user_prompt, valid_item_refs, context):
+            raise RuntimeError("503 UNAVAILABLE")
+
+    failing_service = DailySummaryService(llm_service=FailingLLM())
+    req_many_empty = DailyStockSummaryRequest(
+        date=date(2026, 9, 30),
+        items=[
+            DailyStockItemInput(id=f"PR00{i}", name=f"Roti {i}", current_stock=0.0, minimum_stock=5.0, unit="porsi")
+            for i in range(1, 6)
+        ],
+    )
+    res_many = failing_service.generate_summary(req_many_empty)
+    assert res_many.data.meta.fallback_applied is True
+    assert "5 barang berstatus EMPTY" in res_many.data.summary
+    assert "serta 2 barang lainnya" in res_many.data.summary
+
+    # 3. Ringkasan tanpa produk bermasalah (semua SAFE)
+    req_all_safe = DailyStockSummaryRequest(
+        date=date(2026, 9, 30),
+        items=[
+            DailyStockItemInput(id="PR001", name="Lotus Biscoff", current_stock=20.0, minimum_stock=5.0, unit="porsi")
+        ],
+    )
+    res_safe = failing_service.generate_summary(req_all_safe)
+    assert "0 barang berstatus EMPTY" in res_safe.data.summary
+    assert "1 barang berstatus SAFE" in res_safe.data.summary
+
+
