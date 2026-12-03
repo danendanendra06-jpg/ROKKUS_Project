@@ -117,7 +117,7 @@ export default function Dashboard() {
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800">
-            Dashboard Pemilik
+            Dashboard Manajer
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Monitoring performa perputaran stok roti hijau pandan & analitik penjualan hari ini

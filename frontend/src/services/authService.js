@@ -3,6 +3,21 @@ import { DEMO_ACCOUNTS } from '../config/constants';
 
 const AUTH_STORAGE_KEY = 'rokkus_auth_user';
 
+const normalizeUser = (rawUser, token) => {
+  const normalizedRole = rawUser.role;
+
+  return {
+    id: rawUser.id,
+    username: rawUser.username,
+    name: rawUser.nama || rawUser.name || rawUser.username,
+    role: normalizedRole,
+    title:
+      rawUser.title ||
+      (normalizedRole === 'manajer' ? 'Manajer' : 'Pemilik'),
+    token: token || rawUser.token || '',
+  };
+};
+
 export const authService = {
   async login({ username, password }) {
     if (!username || !username.trim()) {
@@ -13,7 +28,6 @@ export const authService = {
     }
 
     if (USE_MOCK) {
-      // Latency simulation
       await new Promise((resolve) => setTimeout(resolve, 500));
 
       const cleanUser = username.trim().toLowerCase();
@@ -23,29 +37,34 @@ export const authService = {
         throw new Error('Username atau password salah. Silakan coba lagi.');
       }
 
-      const userData = {
-        username: account.username,
-        name: account.name,
-        role: account.role,
-        title: account.title,
-        token: `mock-token-${Date.now()}`,
-      };
-
+      const userData = normalizeUser(account, `mock-token-${Date.now()}`);
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(userData));
       return userData;
     }
 
-    // Real API mode
-    const data = await apiRequest('/auth/login', {
+    // Real API mode: buka bungkusan response.data dari backend
+    const response = await apiRequest('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username: username.trim(), password }),
     });
 
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(data.user));
-    if (data.token) {
-      localStorage.setItem('rokkus_token', data.token);
+    const payload = response?.data || response;
+    const rawUser = payload?.user;
+    const token = payload?.token;
+
+    if (!rawUser || !rawUser.role) {
+      throw new Error(
+        response?.message || 'Format respons login dari server tidak valid'
+      );
     }
-    return data.user;
+
+    const userData = normalizeUser(rawUser, token);
+
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(userData));
+    if (token) {
+      localStorage.setItem('rokkus_token', token);
+    }
+    return userData;
   },
 
   async logout() {
@@ -58,6 +77,8 @@ export const authService = {
 
     try {
       await apiRequest('/auth/logout', { method: 'POST' });
+    } catch {
+      // Abaikan jika backend belum menyediakan endpoint /auth/logout (JWT stateless)
     } finally {
       localStorage.removeItem(AUTH_STORAGE_KEY);
       localStorage.removeItem('rokkus_token');

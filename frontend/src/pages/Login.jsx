@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { DEMO_ACCOUNTS, ROLES } from '../config/constants';
 import logoImg from '../assets/logo.png';
-import { Shield, Sparkles, Utensils, AlertCircle, ArrowRight } from 'lucide-react';
+import { Shield, Sparkles, Utensils, AlertCircle, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -33,9 +34,9 @@ export default function Login() {
       const user = await login({ username, password });
 
       // Role based routing after login
-      if (user.role === ROLES.PENGELOLA) {
+      if (user.role === ROLES.PEMILIK) {
         navigate('/daftar-stok', { replace: true });
-      } else if (user.role === ROLES.PEMILIK) {
+      } else if (user.role === ROLES.MANAJER) {
         navigate('/dashboard', { replace: true });
       } else {
         navigate('/daftar-stok', { replace: true });
@@ -49,7 +50,7 @@ export default function Login() {
 
   const handleFillDemo = (demoUsername) => {
     setUsername(demoUsername);
-    setPassword('demo123');
+    setPassword(demoUsername === 'manajer' ? 'manajer123' : 'pemilik123');
     setError('');
   };
 
@@ -157,7 +158,7 @@ export default function Login() {
                     setUsername(e.target.value);
                     if (error) setError('');
                   }}
-                  placeholder="Contoh: pengelola / pemilik"
+                  placeholder="Contoh: pemilik / manajer"
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand-light transition text-sm bg-slate-50/50"
                   disabled={isSubmitting}
                 />
@@ -167,17 +168,28 @@ export default function Login() {
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                   Password
                 </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (error) setError('');
-                  }}
-                  placeholder="Minimal 4 karakter"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand-light transition text-sm bg-slate-50/50"
-                  disabled={isSubmitting}
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="Masukkan password akun"
+                    className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand-light transition text-sm bg-slate-50/50"
+                    disabled={isSubmitting}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    disabled={isSubmitting}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
@@ -199,7 +211,7 @@ export default function Login() {
             {/* DEMO ACCOUNTS HELPER BOX */}
             <div className="mt-8 pt-6 border-t border-slate-100">
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">
-                Akun Demo Prototipe (Klik untuk isi cepat)
+                Akun Demo (Klik untuk isi cepat)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {DEMO_ACCOUNTS.map((acc) => (
@@ -224,7 +236,7 @@ export default function Login() {
                 ))}
               </div>
               <p className="text-[11px] text-slate-400 mt-2 text-center">
-                *Password: bebas minimal 4 karakter (mode mock).
+                *Klik kartu akun di atas untuk mengisi username & password secara otomatis.
               </p>
             </div>
           </div>

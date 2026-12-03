@@ -1,11 +1,9 @@
 import React from 'react';
 import QuantityStepper from './QuantityStepper';
-import { Flame, Sparkles, UtensilsCrossed, Cookie } from 'lucide-react';
-import { MENU_CATEGORIES } from '../config/constants';
+import { Flame, Sparkles, UtensilsCrossed } from 'lucide-react';
 
 export default function MenuCard({ item, quantity, onChange }) {
   const isSelected = quantity > 0;
-  const isTambahan = item.category === MENU_CATEGORIES.TAMBAHAN;
 
   return (
     <div
@@ -30,11 +28,6 @@ export default function MenuCard({ item, quantity, onChange }) {
                 <span>Baru</span>
               </span>
             )}
-            {isTambahan && !item.tag && (
-              <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200">
-                Topping Tambahan
-              </span>
-            )}
           </div>
           <div
             className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
@@ -43,11 +36,7 @@ export default function MenuCard({ item, quantity, onChange }) {
                 : 'bg-slate-100 text-slate-400'
             }`}
           >
-            {isTambahan ? (
-              <Cookie className="w-4 h-4" />
-            ) : (
-              <UtensilsCrossed className="w-4 h-4" />
-            )}
+            <UtensilsCrossed className="w-4 h-4" />
           </div>
         </div>
 
@@ -55,7 +44,7 @@ export default function MenuCard({ item, quantity, onChange }) {
           {item.name}
         </h4>
         <p className="text-[11px] text-slate-400 mt-0.5">
-          {isTambahan ? 'Tidak memotong stok roti' : 'Memotong 1 pcs roti'}
+          Memotong 1 pcs roti
         </p>
       </div>
 

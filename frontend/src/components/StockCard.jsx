@@ -24,7 +24,7 @@ export default function StockCard({
             <span className="text-xs font-bold uppercase tracking-wider text-brand-dark bg-brand-cream px-3 py-1 rounded-full border border-brand-accent/20">
               Inventaris Utama Gerai
             </span>
-            <span className="text-xs text-slate-400">â€¢ Tunggal</span>
+            <span className="text-xs text-slate-400"></span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
             Stok Roti Hijau Pandan

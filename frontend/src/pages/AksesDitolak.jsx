@@ -9,9 +9,9 @@ export default function AksesDitolak() {
   const navigate = useNavigate();
 
   const handleReturn = () => {
-    if (user?.role === ROLES.PENGELOLA) {
+    if (user?.role === ROLES.PEMILIK) {
       navigate('/daftar-stok');
-    } else if (user?.role === ROLES.PEMILIK) {
+    } else if (user?.role === ROLES.MANAJER) {
       navigate('/dashboard');
     } else {
       navigate('/login');
@@ -32,8 +32,8 @@ export default function AksesDitolak() {
         <h1 className="text-2xl font-bold text-slate-800 mb-2">Akses Ditolak</h1>
         <p className="text-sm text-slate-600 leading-relaxed mb-6">
           Akun Anda ({user?.name || 'Pengguna'} - {user?.title || user?.role}) tidak memiliki izin untuk membuka halaman ini.
-          {user?.role === ROLES.PEMILIK && ' Akun Pemilik memiliki akses khusus pemantauan (view-only).'}
-          {user?.role === ROLES.PENGELOLA && ' Halaman analitik tingkat lanjut dikhususkan untuk Pemilik usaha.'}
+          {user?.role === ROLES.MANAJER && ' Akun Manajer memiliki akses khusus pemantauan (view-only).'}
+          {user?.role === ROLES.PEMILIK && ' Halaman analitik tingkat lanjut dikhususkan untuk Manajer.'}
         </p>
 
         <button
