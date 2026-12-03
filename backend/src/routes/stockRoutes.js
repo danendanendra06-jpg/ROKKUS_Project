@@ -11,13 +11,13 @@ const { authenticateToken, authorizeRoles } = require('../middlewares/authMiddle
 const validate = require('../middlewares/validateMiddleware');
 const { createStockSchema, updateStockSchema } = require('../validations/schemas');
 
-router.get('/', authenticateToken, authorizeRoles('pengelola_stok', 'pemilik'), getAllStocks);
-router.get('/:id', authenticateToken, authorizeRoles('pengelola_stok', 'pemilik'), getStockById);
+router.get('/', authenticateToken, authorizeRoles('pemilik', 'manajer'), getAllStocks);
+router.get('/:id', authenticateToken, authorizeRoles('pemilik', 'manajer'), getStockById);
 
 router.post(
   '/',
   authenticateToken,
-  authorizeRoles('pengelola_stok'),
+  authorizeRoles('pemilik'),
   validate(createStockSchema),
   createStock
 );
@@ -25,11 +25,11 @@ router.post(
 router.put(
   '/:id',
   authenticateToken,
-  authorizeRoles('pengelola_stok'),
+  authorizeRoles('pemilik'),
   validate(updateStockSchema),
   updateStock
 );
 
-router.delete('/:id', authenticateToken, authorizeRoles('pengelola_stok'), deleteStock);
+router.delete('/:id', authenticateToken, authorizeRoles('pemilik'), deleteStock);
 
 module.exports = router;

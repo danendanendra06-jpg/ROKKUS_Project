@@ -56,6 +56,13 @@ const login = async (req, res) => {
   }
 };
 
+const logout = (req, res) => {
+  return res.status(200).json({
+    status: 'success',
+    message: 'Logout berhasil',
+  });
+};
+
 const getCurrentUser = (req, res) => {
   return res.status(200).json({
     status: 'success',
@@ -63,4 +70,4 @@ const getCurrentUser = (req, res) => {
   });
 };
 
-module.exports = { login, getCurrentUser };
+module.exports = { login, getCurrentUser, logout };
