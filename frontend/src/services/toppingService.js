@@ -8,6 +8,11 @@ const deriveStatus = (stok, min) => {
   return 'Aman';
 };
 
+const extractUnitFromNote = (catatan, fallbackUnit) => {
+  const match = String(catatan || '').match(/Pembelian topping\s+[\d.]+\s+([a-zA-Z]+)/i);
+  return match ? match[1] : fallbackUnit;
+};
+
 export const toppingService = {
   async getToppings() {
     if (USE_MOCK) return mockStore.getToppings();
@@ -35,7 +40,7 @@ export const toppingService = {
           id: trx.id,
           date: (trx.created_at || '').slice(0, 10),
           qty: trx.jumlah,
-          unit: t.satuan,
+          unit: extractUnitFromNote(trx.catatan, t.satuan),
           hargaBeli:
             trx.harga_beli !== null && trx.harga_beli !== undefined
               ? Number(trx.harga_beli)
@@ -86,6 +91,13 @@ export const toppingService = {
       }),
     });
 
+    if (unit) {
+      await apiRequest(`/stocks/${toppingId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ satuan: unit }),
+      });
+    }
+
     return { success: true, purchase: res.data?.transaksi };
   },
 
@@ -111,7 +123,7 @@ export const toppingService = {
         toppingName: t.nama_barang,
         date: (t.created_at || '').slice(0, 10),
         qty: t.jumlah,
-        unit: t.satuan,
+        unit: extractUnitFromNote(t.catatan, t.satuan),
         hargaBeli:
           t.harga_beli !== null && t.harga_beli !== undefined
             ? Number(t.harga_beli)

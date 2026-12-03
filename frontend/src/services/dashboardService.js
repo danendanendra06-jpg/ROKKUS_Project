@@ -4,6 +4,12 @@ import { getTodayDateString } from '../utils/date';
 
 const MENU_CATEGORIES = ['Roti Manis', 'Roti Asin'];
 
+const roundMaxOneDecimal = (val) => {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  return Math.round(num * 10) / 10;
+};
+
 export const dashboardService = {
   async getSummary() {
     if (USE_MOCK) return mockStore.getDashboardSummary();
@@ -25,8 +31,8 @@ export const dashboardService = {
 
     const todayBreadTrx = breadItem
       ? allTrx.filter(
-          (t) => t.item_id === breadItem.id && (t.created_at || '').slice(0, 10) === today
-        )
+        (t) => t.item_id === breadItem.id && (t.created_at || '').slice(0, 10) === today
+      )
       : [];
 
     const masukHariIni = todayBreadTrx
@@ -83,24 +89,50 @@ export const dashboardService = {
     };
   },
 
-  async getAiSummary(shouldFail = false) {
+  async getAiSummary(shouldFail = false, refreshAi = false) {
     if (USE_MOCK) return mockStore.getAiSummary(shouldFail);
 
     if (shouldFail || shouldSimulateAiFail()) {
       throw new Error('Layanan AI tidak dapat dihubungi saat ini.');
     }
 
-    const res = await apiRequest('/dashboard/ai-summary');
+    const endpoint = refreshAi
+      ? '/dashboard/ai-summary?refresh_ai=true'
+      : '/dashboard/ai-summary';
+    const res = await apiRequest(endpoint);
     const ai = res?.data?.ai;
 
-    if (!ai?.ringkasan_harian) {
+    const hasAiContent = Boolean(
+      ai &&
+      (ai.available ||
+        ai.ringkasan_harian ||
+        (Array.isArray(ai.ml_predictions) && ai.ml_predictions.length > 0) ||
+        (Array.isArray(ai.ml_forecasts) && ai.ml_forecasts.length > 0))
+    );
+
+    if (!hasAiContent) {
       throw new Error(ai?.message || 'Layanan AI tidak tersedia saat ini.');
     }
 
+    const normalizedForecasts = Array.isArray(ai.ml_forecasts)
+      ? ai.ml_forecasts.map((fc) => ({
+        ...fc,
+        predicted_stock: roundMaxOneDecimal(fc.predicted_stock),
+      }))
+      : [];
+
     return {
-      generatedAt: new Date().toISOString(),
-      summary: ai.ringkasan_harian,
-      recommendations: ai.saran_aksi || [],
+      available: Boolean(ai.available),
+      status: ai.status || 'available',
+      cached: Boolean(ai.cached),
+      generatedAt: ai.meta_genai?.generated_at || new Date().toISOString(),
+      summary:
+        ai.ringkasan_harian ||
+        'Prediksi Machine Learning berhasil dimuat dari layanan AI.',
+      recommendations: Array.isArray(ai.saran_aksi) ? ai.saran_aksi : [],
+      mlPredictions: Array.isArray(ai.ml_predictions) ? ai.ml_predictions : [],
+      mlForecasts: normalizedForecasts,
+      meta: ai.meta_genai || null,
     };
   },
 };

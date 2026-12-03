@@ -174,11 +174,13 @@ export default function StokTopping() {
 
   // Open Catat Pembelian Modal
   const openPurchaseModal = (toppingId = '') => {
+    const targetId = toppingId || toppings[0]?.id || '';
+    const targetTopping = toppings.find((t) => String(t.id) === String(targetId));
     setPurchaseForm({
-      toppingId: toppingId || toppings[0]?.id || '',
+      toppingId: targetId,
       date: getTodayDateString(),
       qty: '',
-      unit: 'kg',
+      unit: targetTopping?.unit || 'kg',
       hargaBeli: '',
     });
     setPurchaseError('');
@@ -544,9 +546,15 @@ export default function StokTopping() {
               </label>
               <select
                 value={purchaseForm.toppingId}
-                onChange={(e) =>
-                  setPurchaseForm({ ...purchaseForm, toppingId: e.target.value })
-                }
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const nextTop = toppings.find((t) => String(t.id) === String(nextId));
+                  setPurchaseForm({
+                    ...purchaseForm,
+                    toppingId: nextId,
+                    unit: nextTop?.unit || purchaseForm.unit,
+                  });
+                }}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-medium bg-white"
                 required
               >

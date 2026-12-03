@@ -742,8 +742,8 @@ export default function CatatTransaksi() {
       {/* ======================================================== */}
       {confirmModal.isOpen &&
         createPortal(
-          <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen !mt-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md">
-          <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen m-0 !mt-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md">
+          <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border-0 overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-brand-dark text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
