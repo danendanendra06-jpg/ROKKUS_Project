@@ -32,6 +32,7 @@ const createStockSchema = Joi.object({
   batas_minimum: Joi.number().integer().min(0).default(10).messages({
     'number.min': 'Batas minimum tidak boleh negatif',
   }),
+  penanda: Joi.string().trim().max(50).allow('', null).default(''),
 });
 
 const updateStockSchema = Joi.object({
@@ -41,6 +42,7 @@ const updateStockSchema = Joi.object({
   stok_awal: Joi.number().integer().min(0),
   stok_terkini: Joi.number().integer().min(0),
   batas_minimum: Joi.number().integer().min(0),
+  penanda: Joi.string().trim().max(50).allow('', null),
 }).min(1).messages({
   'object.min': 'Minimal satu field harus diisi untuk memperbarui data barang',
 });
@@ -58,6 +60,10 @@ const createTransactionSchema = Joi.object({
     'number.base': 'Jumlah harus berupa angka bulat',
     'number.min': 'Jumlah transaksi minimal 1',
     'any.required': 'Jumlah transaksi wajib diisi',
+  }),
+  harga_beli: Joi.number().min(0).allow(null).optional().messages({
+    'number.base': 'Harga pembelian harus berupa angka',
+    'number.min': 'Harga pembelian tidak boleh negatif',
   }),
   catatan: Joi.string().trim().max(255).allow('', null).default(''),
 });

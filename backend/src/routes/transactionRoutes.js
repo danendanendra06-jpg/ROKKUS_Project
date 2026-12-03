@@ -8,14 +8,14 @@ const { createTransactionSchema } = require('../validations/schemas');
 router.get(
   '/',
   authenticateToken,
-  authorizeRoles('pengelola_stok', 'pemilik'),
+  authorizeRoles('pemilik', 'manajer'),
   getAllTransactions
 );
 
 router.post(
   '/',
   authenticateToken,
-  authorizeRoles('pengelola_stok'),
+  authorizeRoles('pemilik'),
   validate(createTransactionSchema),
   createTransaction
 );

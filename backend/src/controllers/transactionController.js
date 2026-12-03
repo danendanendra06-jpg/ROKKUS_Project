@@ -29,6 +29,7 @@ const getAllTransactions = async (req, res) => {
         t.jumlah,
         t.stok_sebelum,
         t.stok_sesudah,
+        t.harga_beli,
         t.catatan,
         u.nama AS dicatat_oleh,
         t.created_at
@@ -58,7 +59,7 @@ const getAllTransactions = async (req, res) => {
 
 // POST /api/v1/transactions
 const createTransaction = async (req, res) => {
-  const { item_id, tipe_transaksi, jumlah, catatan } = req.body;
+  const { item_id, tipe_transaksi, jumlah, harga_beli, catatan } = req.body;
   const userId = req.user.id;
 
   const client = await pool.connect();
@@ -100,10 +101,10 @@ const createTransaction = async (req, res) => {
 
     const trxResult = await client.query(
       `INSERT INTO stock_transactions 
-        (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, catatan)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+        (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, catatan)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
-      [item_id, userId, tipe_transaksi, jumlah, stokSebelum, stokSesudah, catatan]
+      [item_id, userId, tipe_transaksi, jumlah, stokSebelum, stokSesudah, harga_beli ?? null, catatan]
     );
 
     await client.query('COMMIT');
