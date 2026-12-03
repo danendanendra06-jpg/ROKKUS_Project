@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { invalidateAiCache } = require('./dashboardController');
 
 const STATUS_SQL = `
   CASE 
@@ -65,6 +66,7 @@ const getStockById = async (req, res) => {
         message: 'Barang tidak ditemukan',
       });
     }
+    invalidateAiCache();
 
     return res.status(200).json({
       status: 'success',
@@ -98,6 +100,9 @@ const createStock = async (req, res) => {
       batas_minimum,
       penanda || '',
     ]);
+    invalidateAiCache();
+
+    invalidateAiCache();
 
     return res.status(201).json({
       status: 'success',
@@ -151,6 +156,9 @@ const updateStock = async (req, res) => {
         message: 'Barang tidak ditemukan',
       });
     }
+    invalidateAiCache();
+
+    invalidateAiCache();
 
     return res.status(200).json({
       status: 'success',
@@ -182,6 +190,9 @@ const deleteStock = async (req, res) => {
         message: 'Barang tidak ditemukan',
       });
     }
+    invalidateAiCache();
+
+    invalidateAiCache();
 
     return res.status(200).json({
       status: 'success',

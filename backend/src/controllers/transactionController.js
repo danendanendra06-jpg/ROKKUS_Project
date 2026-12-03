@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { invalidateAiCache } = require('./dashboardController');
 
 // GET /api/v1/transactions
 const getAllTransactions = async (req, res) => {
@@ -108,6 +109,8 @@ const createTransaction = async (req, res) => {
     );
 
     await client.query('COMMIT');
+    invalidateAiCache();
+    invalidateAiCache();
 
     return res.status(201).json({
       status: 'success',
