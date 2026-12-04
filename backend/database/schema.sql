@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS stock_transactions (
 
 -- Pastikan kolom harga_beli, tanggal_transaksi, dan tipe desimal tersedia jika tabel stock_transactions sudah dibuat sebelumnya
 ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS harga_beli NUMERIC(12, 2) DEFAULT NULL;
-ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS tanggal_transaksi DATE DEFAULT CURRENT_DATE;
+ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS tanggal_transaksi DATE;
 UPDATE stock_transactions SET tanggal_transaksi = created_at::date WHERE tanggal_transaksi IS NULL;
 ALTER TABLE stock_transactions ALTER COLUMN jumlah TYPE NUMERIC(12, 2) USING jumlah::NUMERIC(12, 2);
 ALTER TABLE stock_transactions ALTER COLUMN stok_sebelum TYPE NUMERIC(12, 2) USING stok_sebelum::NUMERIC(12, 2);

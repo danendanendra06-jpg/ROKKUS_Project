@@ -67,6 +67,7 @@ const getStockById = async (req, res) => {
         message: 'Barang tidak ditemukan',
       });
     }
+    invalidateAiCache();
 
     return res.status(200).json({
       status: 'success',

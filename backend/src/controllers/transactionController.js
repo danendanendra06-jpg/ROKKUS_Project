@@ -9,6 +9,7 @@ const normalizeUnit = (unit) => {
 };
 
 const WEIGHT_UNITS = new Set(['gram', 'kg']);
+const ALLOWED_WEIGHT_PURCHASE_UNITS = new Set(['gram', 'kg', 'pack', 'toples']);
 
 // GET /api/v1/transactions
 const getAllTransactions = async (req, res) => {
@@ -94,13 +95,15 @@ const createTransaction = async (req, res) => {
 
     const item = itemResult.rows[0];
 
-    // Validasi ketat konversi satuan: hanya pasangan gram <-> kg yang boleh berbeda dengan satuan dasar item
+    // Validasi satuan pembelian: item berat mendukung gram/kg/pack/toples (dikonversi ke satuan dasar);
+    // item dasar kemasan (pack/toples) tidak boleh dicampur dengan satuan berbeda
     if (satuan_beli && String(satuan_beli).trim()) {
       const fromUnit = normalizeUnit(satuan_beli);
       const baseUnit = normalizeUnit(item.satuan);
       if (fromUnit !== baseUnit) {
-        const bothWeight = WEIGHT_UNITS.has(fromUnit) && WEIGHT_UNITS.has(baseUnit);
-        if (!bothWeight) {
+        const isBaseWeight = WEIGHT_UNITS.has(baseUnit);
+        const isAllowedForWeight = ALLOWED_WEIGHT_PURCHASE_UNITS.has(fromUnit);
+        if (!isBaseWeight || !isAllowedForWeight) {
           await client.query('ROLLBACK');
           return res.status(400).json({
             status: 'fail',
@@ -130,30 +133,42 @@ const createTransaction = async (req, res) => {
       [stokSesudah, item_id]
     );
 
-    const tanggalTransaksi =
-      tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(tanggal).trim())
-        ? String(tanggal).trim()
-        : null;
+    const hasCustomDate = Boolean(tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(tanggal).trim()));
 
-    // Biarkan created_at menggunakan default CURRENT_TIMESTAMP sebagai waktu pencatatan asli sistem,
-    // sementara input tanggal pembelian/transaksi disimpan murni ke kolom tanggal_transaksi
-    const trxResult = await client.query(
-      `INSERT INTO stock_transactions 
-        (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, tanggal_transaksi, catatan)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9)
-       RETURNING *, TO_CHAR(tanggal_transaksi, 'YYYY-MM-DD') AS tanggal_transaksi`,
-      [
-        item_id,
-        userId,
-        tipe_transaksi,
-        jumlahNum,
-        stokSebelum,
-        stokSesudah,
-        harga_beli ?? null,
-        tanggalTransaksi,
-        catatan,
-      ]
-    );
+    const trxResult = hasCustomDate
+      ? await client.query(
+          `INSERT INTO stock_transactions 
+            (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, tanggal_transaksi, catatan, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, ($8::date + CURRENT_TIME)::timestamp)
+           RETURNING *, TO_CHAR(tanggal_transaksi, 'YYYY-MM-DD') AS tanggal_transaksi`,
+          [
+            item_id,
+            userId,
+            tipe_transaksi,
+            jumlahNum,
+            stokSebelum,
+            stokSesudah,
+            harga_beli ?? null,
+            String(tanggal).trim(),
+            catatan,
+          ]
+        )
+      : await client.query(
+          `INSERT INTO stock_transactions 
+            (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, tanggal_transaksi, catatan)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_DATE, $8)
+           RETURNING *, TO_CHAR(tanggal_transaksi, 'YYYY-MM-DD') AS tanggal_transaksi`,
+          [
+            item_id,
+            userId,
+            tipe_transaksi,
+            jumlahNum,
+            stokSebelum,
+            stokSesudah,
+            harga_beli ?? null,
+            catatan,
+          ]
+        );
 
     await client.query('COMMIT');
     invalidateAiCache();

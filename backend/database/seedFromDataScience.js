@@ -92,17 +92,12 @@ const seedFromDataScience = async () => {
 
     await client.query('BEGIN');
 
+    // Pastikan kolom penanda dan harga_beli tersedia, serta tipe stok mendukung desimal
     await client.query(
       "ALTER TABLE items ADD COLUMN IF NOT EXISTS penanda VARCHAR(50) DEFAULT ''"
     );
     await client.query(
-      "ALTER TABLE items ADD COLUMN IF NOT EXISTS status_manual VARCHAR(30) DEFAULT 'Aman'"
-    );
-    await client.query(
       'ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS harga_beli NUMERIC(12, 2) DEFAULT NULL'
-    );
-    await client.query(
-      'ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS tanggal_transaksi DATE DEFAULT CURRENT_DATE'
     );
 
     const usersRes = await client.query('SELECT id, role FROM users ORDER BY id ASC');
@@ -111,18 +106,19 @@ const seedFromDataScience = async () => {
     const defaultUserId = pemilikUser ? pemilikUser.id : null;
 
     if (shouldReset) {
+      // Pembersihan terkontrol hanya jika --reset diberikan secara eksplisit (users & ai_summaries tetap aman)
       await client.query('DELETE FROM stock_transactions');
       await client.query('DELETE FROM items');
       console.log('Mode --reset aktif: data stock_transactions dan items dibersihkan sebelum seeding.');
     }
 
-    const existingItemsRes = await client.query(
-      'SELECT id, nama_barang, kategori, satuan, stok_terkini FROM items'
-    );
+    // Ambil item yang sudah ada untuk memastikan seeding idempoten
+    const existingItemsRes = await client.query('SELECT id, nama_barang, kategori, satuan, stok_terkini FROM items');
     const existingByName = new Map(
       existingItemsRes.rows.map((r) => [String(r.nama_barang).trim().toLowerCase(), r])
     );
 
+    // 1. Upsert/Insert Bahan Baku Utama (BB001) & Toppings (BB002..BB018)
     let breadItemId = null;
     let breadCurrentStock = 152;
     const toppingIds = [];
@@ -139,15 +135,14 @@ const seedFromDataScience = async () => {
       const batasMinimum = Number(row.min_stock || 0);
       const key = namaBarang.trim().toLowerCase();
 
+      const existing = existingByName.get(key);
+      let itemId;
+      let currentStockVal = stokTerkini;
       const rawUnit = String(row.unit || '').trim().toLowerCase();
       let itemUnit = isBaseBread
         ? 'pcs'
         : TOPPING_BASE_UNITS[key] ||
           (['gram', 'kg', 'pack', 'toples'].includes(rawUnit) ? rawUnit : 'pack');
-
-      const existing = existingByName.get(key);
-      let itemId;
-      let currentStockVal = stokTerkini;
 
       if (existing) {
         itemId = existing.id;
@@ -155,8 +150,8 @@ const seedFromDataScience = async () => {
         itemUnit = existing.satuan || itemUnit;
       } else {
         const res = await client.query(
-          `INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, penanda, status_manual)
-           VALUES ($1, $2, $3, $4, $5, $6, '', 'Aman')
+          `INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, penanda)
+           VALUES ($1, $2, $3, $4, $5, $6, '')
            RETURNING id`,
           [namaBarang, kategori, itemUnit, stokAwal, stokTerkini, batasMinimum]
         );
@@ -177,6 +172,7 @@ const seedFromDataScience = async () => {
       }
     }
 
+    // 2. Insert Varian Menu Gerai (Roti Manis & Roti Asin) jika belum ada
     const productMap = new Map();
     for (const row of produkJadiRows) {
       productMap.set(row.product_id, row.product_name);
@@ -195,6 +191,7 @@ const seedFromDataScience = async () => {
       }
     }
 
+    // 3. Insert Transaksi Stok hanya jika tabel stock_transactions masih kosong (atau --reset)
     const trxCountRes = await client.query('SELECT COUNT(*)::int AS total FROM stock_transactions');
     const hasExistingTransactions = trxCountRes.rows[0].total > 0;
 
@@ -228,7 +225,6 @@ const seedFromDataScience = async () => {
           const tipe = String(t.jenis_transaksi || '').toUpperCase() === 'MASUK' ? 'masuk' : 'keluar';
           const menuName = productMap.get(t.product_id) || 'Roti Pandan';
           const shiftedDate = new Date(t.parsedDate.getTime() + offsetMs);
-          const trxDateStr = shiftedDate.toISOString().slice(0, 10);
 
           const stokSebelum = runningStock;
           const stokSesudah =
@@ -240,8 +236,8 @@ const seedFromDataScience = async () => {
 
           await client.query(
             `INSERT INTO stock_transactions
-              (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, tanggal_transaksi, catatan, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7::date, $8, $9)`,
+              (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, catatan, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
             [
               breadItemId,
               defaultUserId,
@@ -249,7 +245,6 @@ const seedFromDataScience = async () => {
               qty,
               stokSebelum,
               stokSesudah,
-              trxDateStr,
               catatan,
               shiftedDate.toISOString(),
             ]
@@ -263,16 +258,16 @@ const seedFromDataScience = async () => {
         ]);
       }
 
+      // 4. Insert contoh riwayat pembelian topping dalam 7 hari terakhir dengan harga_beli
       for (let i = 0; i < Math.min(5, toppingIds.length); i++) {
         const top = toppingIds[i];
         const daysAgo = i + 1;
-        const trxDateObj = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
-        const trxDateStr = trxDateObj.toISOString().slice(0, 10);
+        const trxDate = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
         const hargaBeli = 45000 + i * 15000;
         await client.query(
           `INSERT INTO stock_transactions
-            (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, tanggal_transaksi, catatan, created_at)
-           VALUES ($1, $2, 'masuk', $3, $4, $5, $6, $7::date, $8, $9)`,
+            (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, catatan, created_at)
+           VALUES ($1, $2, 'masuk', $3, $4, $5, $6, $7, $8)`,
           [
             top.id,
             defaultUserId,
@@ -280,9 +275,8 @@ const seedFromDataScience = async () => {
             Math.max(0, top.stokTerkini - 10),
             top.stokTerkini,
             hargaBeli,
-            trxDateStr,
-            `Pembelian topping 10 ${top.unit} (${trxDateStr})`,
-            trxDateObj.toISOString(),
+            `Pembelian topping 10 ${top.unit}`,
+            trxDate,
           ]
         );
         toppingTrxCount++;
