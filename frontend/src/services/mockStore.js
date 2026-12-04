@@ -354,8 +354,6 @@ class MockStore {
     }
 
     return {
-      available: true,
-      status: 'available',
       generatedAt: new Date().toISOString(),
       summary:
         "Tren stok roti hijau pandan hari ini berjalan dinamis dengan serapan tertinggi pada varian Coklat Crunchy (14 pcs) dan Coklat Keju (10 pcs). Sisa stok berada di level 45 pcs (Status Menipis), disarankan melakukan persiapan pasokan roti sesi sore/malam untuk menjaga ketersediaan hingga jam operasional berakhir.",
@@ -363,9 +361,6 @@ class MockStore {
         "Persiapkan pasokan sesi sore minimal 40-50 pcs untuk mengantisipasi rush hour malam.",
         "Topping Nutella berstatus Habis dan Keju Parut Hampir Habis; jadwalkan pembelian ulang segera.",
       ],
-      mlPredictions: [],
-      mlForecasts: [],
-      meta: null,
     };
   }
 }

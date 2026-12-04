@@ -58,7 +58,7 @@ export default function StokTopping() {
     toppingId: '',
     date: getTodayDateString(),
     qty: '',
-    unit: 'kg',
+    unit: 'gram',
     hargaBeli: '',
   });
   const [purchaseError, setPurchaseError] = useState('');
@@ -176,11 +176,14 @@ export default function StokTopping() {
   const openPurchaseModal = (toppingId = '') => {
     const targetId = toppingId || toppings[0]?.id || '';
     const targetTopping = toppings.find((t) => String(t.id) === String(targetId));
+    const defaultUnit = TOPPING_UNITS.includes(targetTopping?.unit)
+      ? targetTopping.unit
+      : 'gram';
     setPurchaseForm({
       toppingId: targetId,
       date: getTodayDateString(),
       qty: '',
-      unit: targetTopping?.unit || 'kg',
+      unit: defaultUnit,
       hargaBeli: '',
     });
     setPurchaseError('');
@@ -227,7 +230,7 @@ export default function StokTopping() {
       setIsPurchaseModalOpen(false);
       addToast('Pembelian topping berhasil dicatat!', 'success');
     } catch (err) {
-      setPurchaseError('Transaksi gagal disimpan. Silakan coba lagi.');
+      setPurchaseError(err?.message || 'Transaksi gagal disimpan. Silakan coba lagi.');
     } finally {
       setIsSavingPurchase(false);
     }
@@ -541,19 +544,35 @@ export default function StokTopping() {
 
             {/* Pilihan Topping */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Nama Topping
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Nama Topping
+                </label>
+                {(() => {
+                  const selectedTop = toppings.find(
+                    (t) => String(t.id) === String(purchaseForm.toppingId)
+                  );
+                  return selectedTop ? (
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Stok dasar: <strong className="text-brand-dark">{selectedTop.unit}</strong>
+                    </span>
+                  ) : null;
+                })()}
+              </div>
               <select
                 value={purchaseForm.toppingId}
                 onChange={(e) => {
                   const nextId = e.target.value;
                   const nextTop = toppings.find((t) => String(t.id) === String(nextId));
+                  const nextUnit = TOPPING_UNITS.includes(nextTop?.unit)
+                    ? nextTop.unit
+                    : purchaseForm.unit;
                   setPurchaseForm({
                     ...purchaseForm,
                     toppingId: nextId,
-                    unit: nextTop?.unit || purchaseForm.unit,
+                    unit: nextUnit,
                   });
+                  if (purchaseError) setPurchaseError('');
                 }}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-medium bg-white"
                 required
@@ -611,9 +630,10 @@ export default function StokTopping() {
                 </label>
                 <select
                   value={purchaseForm.unit}
-                  onChange={(e) =>
-                    setPurchaseForm({ ...purchaseForm, unit: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setPurchaseForm({ ...purchaseForm, unit: e.target.value });
+                    if (purchaseError) setPurchaseError('');
+                  }}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-medium bg-white"
                 >
                   {TOPPING_UNITS.map((unit) => (

@@ -9,15 +9,40 @@ const formatTrxRow = (t) => {
   const hh = String(iso.getHours()).padStart(2, '0');
   const min = String(iso.getMinutes()).padStart(2, '0');
 
+  const unit = t.satuan || 'pcs';
+  const category = t.kategori || '';
+  const catatanStr = String(t.catatan || '');
+  const toppingMatch = catatanStr.match(/Pembelian topping\s+([\d.]+)\s+([a-zA-Z]+)/i);
+  const isTopping =
+    Boolean(toppingMatch) ||
+    /^Pembelian topping\b/i.test(catatanStr) ||
+    String(category).toLowerCase() === 'topping';
+
+  const totalQty = Number(t.jumlah ?? 0);
+  const displayQty = toppingMatch ? Number(toppingMatch[1]) : totalQty;
+  const displayUnit = toppingMatch ? toppingMatch[2] : unit;
+
   return {
     id: t.id,
     datetime: `${yyyy}-${mm}-${dd} ${hh}:${min}`,
     date: `${yyyy}-${mm}-${dd}`,
     type: t.tipe_transaksi,
-    totalQty: Number(t.jumlah || 0),
+    totalQty,
+    displayQty,
+    displayUnit,
+    unit,
+    category,
+    isTopping,
     details: t.catatan || t.nama_barang || '-',
     cookingMethod: '-',
-    stockAfter: t.stok_sesudah,
+    stockBefore:
+      t.stok_sebelum !== null && t.stok_sebelum !== undefined
+        ? Number(t.stok_sebelum)
+        : null,
+    stockAfter:
+      t.stok_sesudah !== null && t.stok_sesudah !== undefined
+        ? Number(t.stok_sesudah)
+        : null,
     recordedBy: t.dicatat_oleh || 'Pemilik ROKKUS',
     note: t.catatan || '',
   };

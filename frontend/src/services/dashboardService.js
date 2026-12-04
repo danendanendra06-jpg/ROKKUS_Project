@@ -10,6 +10,84 @@ const roundMaxOneDecimal = (val) => {
   return Math.round(num * 10) / 10;
 };
 
+const formatHumanAiSummary = (rawSummary) => {
+  if (!rawSummary || typeof rawSummary !== 'string') return '';
+
+  let cleaned = rawSummary
+    .replace(/^Ringkasan Stok Harian\s*\([^)]*\)\s*(?:untuk\s+[^:]+)?:\s*/i, '')
+    .replace(/\bEMPTY\s*\(habis\)/gi, 'habis')
+    .replace(/\bLOW\s*\(menipis\)/gi, 'menipis')
+    .replace(/\bSAFE\s*\(aman\)/gi, 'aman')
+    .replace(/\bEMPTY\b/g, 'habis')
+    .replace(/\bLOW\b/g, 'menipis')
+    .replace(/\bSAFE\b/g, 'aman')
+    .replace(/\b(\d+)\.0(\s+[a-zA-Z]+)/g, '$1$2')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const statsMatch = cleaned.match(
+    /Dari total\s+\d+\s+barang yang dipantau,\s*tercatat\s+(\d+)\s+berstatus\s+habis,\s*(\d+)\s+berstatus\s+menipis,\s*dan\s+(\d+)\s+berstatus\s+aman\.?/i
+  );
+
+  if (statsMatch) {
+    const emptyCount = Number(statsMatch[1]);
+    const lowCount = Number(statsMatch[2]);
+    const safeCount = Number(statsMatch[3]);
+
+    const emptyListMatch = cleaned.match(
+      /Stok habis[^:]*:\s*([^.]+)\./i
+    );
+    const lowListMatch = cleaned.match(
+      /Stok menipis[^:]*:\s*([^.]+)\./i
+    );
+
+    const cleanItemNames = (rawList) =>
+      rawList
+        .split(',')
+        .map((s) => s.replace(/\s*\(sisa[^)]*\)/gi, '').trim())
+        .filter(Boolean);
+
+    const joinIdList = (arr) => {
+      if (arr.length === 0) return '';
+      if (arr.length === 1) return arr[0];
+      if (arr.length === 2) return `${arr[0]} dan ${arr[1]}`;
+      return `${arr.slice(0, -1).join(', ')}, dan ${arr[arr.length - 1]}`;
+    };
+
+    const emptyNames = emptyListMatch ? joinIdList(cleanItemNames(emptyListMatch[1])) : '';
+    const lowNames = lowListMatch ? joinIdList(cleanItemNames(lowListMatch[1])) : '';
+
+    const parts = [];
+    if (emptyCount > 0 && lowCount > 0) {
+      parts.push(
+        `Terdapat ${emptyCount} bahan baku yang stoknya habis${emptyNames ? ` (${emptyNames})` : ''} dan ${lowCount} bahan baku menipis${lowNames ? ` (${lowNames})` : ''} yang perlu segera diisi ulang.`
+      );
+    } else if (emptyCount > 0) {
+      parts.push(
+        `Terdapat ${emptyCount} bahan baku yang stoknya habis dan perlu segera diisi ulang${emptyNames ? `, yaitu ${emptyNames}` : ''}.`
+      );
+    } else if (lowCount > 0) {
+      parts.push(
+        `Terdapat ${lowCount} bahan baku yang stoknya menipis dan perlu segera dipantau${lowNames ? `, yaitu ${lowNames}` : ''}.`
+      );
+    }
+
+    if (safeCount > 0) {
+      parts.push(
+        parts.length > 0
+          ? `Sementara itu, ${safeCount} bahan baku lainnya masih dalam kondisi aman.`
+          : `Seluruh ${safeCount} bahan baku yang dipantau saat ini berada dalam kondisi aman.`
+      );
+    }
+
+    if (parts.length > 0) {
+      return parts.join(' ');
+    }
+  }
+
+  return cleaned;
+};
+
 export const dashboardService = {
   async getSummary() {
     if (USE_MOCK) return mockStore.getDashboardSummary();
@@ -31,8 +109,8 @@ export const dashboardService = {
 
     const todayBreadTrx = breadItem
       ? allTrx.filter(
-        (t) => t.item_id === breadItem.id && (t.created_at || '').slice(0, 10) === today
-      )
+          (t) => t.item_id === breadItem.id && (t.created_at || '').slice(0, 10) === today
+        )
       : [];
 
     const masukHariIni = todayBreadTrx
@@ -75,13 +153,13 @@ export const dashboardService = {
         type: t.tipe_transaksi,
         totalQty: Number(t.jumlah || 0),
         details: t.catatan || t.nama_barang || '-',
-        stockAfter: t.stok_sesudah,
+        stockAfter: Number(t.stok_sesudah ?? 0),
         recordedBy: t.dicatat_oleh || 'Pemilik ROKKUS',
       };
     });
 
     return {
-      stock: breadItem?.stok_terkini ?? 0,
+      stock: Number(breadItem?.stok_terkini ?? 0),
       masukHariIni,
       keluarHariIni,
       topSales,
@@ -89,45 +167,70 @@ export const dashboardService = {
     };
   },
 
-  async getAiSummary(shouldFail = false, refreshAi = false) {
+  async getAiSummary(shouldFail = false, forceRefresh = false) {
     if (USE_MOCK) return mockStore.getAiSummary(shouldFail);
 
     if (shouldFail || shouldSimulateAiFail()) {
       throw new Error('Layanan AI tidak dapat dihubungi saat ini.');
     }
 
-    const endpoint = refreshAi
+    const endpoint = forceRefresh
       ? '/dashboard/ai-summary?refresh_ai=true'
       : '/dashboard/ai-summary';
     const res = await apiRequest(endpoint);
     const ai = res?.data?.ai;
+    const daftarStok = Array.isArray(res?.data?.daftar_stok) ? res.data.daftar_stok : [];
 
     const hasAiContent = Boolean(
       ai &&
-      (ai.available ||
-        ai.ringkasan_harian ||
-        (Array.isArray(ai.ml_predictions) && ai.ml_predictions.length > 0) ||
-        (Array.isArray(ai.ml_forecasts) && ai.ml_forecasts.length > 0))
+        (ai.available ||
+          ai.ringkasan_harian ||
+          (Array.isArray(ai.ml_predictions) && ai.ml_predictions.length > 0) ||
+          (Array.isArray(ai.ml_forecasts) && ai.ml_forecasts.length > 0))
     );
 
     if (!hasAiContent) {
       throw new Error(ai?.message || 'Layanan AI tidak tersedia saat ini.');
     }
 
+    const stockById = new Map(daftarStok.map((item) => [String(item.id), item]));
+    const stockByName = new Map(
+      daftarStok.map((item) => [String(item.nama_barang || '').trim().toLowerCase(), item])
+    );
+
     const normalizedForecasts = Array.isArray(ai.ml_forecasts)
-      ? ai.ml_forecasts.map((fc) => ({
-        ...fc,
-        predicted_stock: roundMaxOneDecimal(fc.predicted_stock),
-      }))
+      ? ai.ml_forecasts.map((fc) => {
+          const matchedById =
+            fc.id_barang !== undefined && fc.id_barang !== null
+              ? stockById.get(String(fc.id_barang))
+              : fc.item_id !== undefined && fc.item_id !== null
+              ? stockById.get(String(fc.item_id))
+              : null;
+          const nameKey = String(fc.nama_barang || fc.rasa || '')
+            .trim()
+            .toLowerCase();
+          const matchedItem = matchedById || stockByName.get(nameKey) || null;
+          const resolvedUnit = fc.unit || fc.satuan || matchedItem?.satuan || 'pcs';
+          const isPcsUnit = String(resolvedUnit).trim().toLowerCase() === 'pcs';
+
+          return {
+            ...fc,
+            unit: resolvedUnit,
+            batas_minimum: Number(fc.batas_minimum ?? matchedItem?.batas_minimum ?? 0),
+            predicted_stock: isPcsUnit
+              ? Math.round(Number(fc.predicted_stock) || 0)
+              : roundMaxOneDecimal(fc.predicted_stock),
+          };
+        })
       : [];
 
     return {
       available: Boolean(ai.available),
-      status: ai.status || 'available',
       cached: Boolean(ai.cached),
+      status: ai.status || 'available',
       generatedAt: ai.meta_genai?.generated_at || new Date().toISOString(),
       summary:
-        ai.ringkasan_harian ||
+        formatHumanAiSummary(ai.ringkasan_harian) ||
         'Prediksi Machine Learning berhasil dimuat dari layanan AI.',
       recommendations: Array.isArray(ai.saran_aksi) ? ai.saran_aksi : [],
       mlPredictions: Array.isArray(ai.ml_predictions) ? ai.ml_predictions : [],
