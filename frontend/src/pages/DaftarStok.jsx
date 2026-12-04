@@ -63,7 +63,7 @@ export default function DaftarStok() {
       ]);
       setStockData(stockRes);
       setMenuItems(menuRes);
-      setInitialStockInput(stockRes?.initialStock ?? stockRes?.stock ?? 0);
+      setInitialStockInput(Number(stockRes?.initialStock ?? stockRes?.stock ?? 0));
     } catch (err) {
       setError(err.message || 'Gagal memuat data. Periksa koneksi lalu coba lagi.');
     } finally {
@@ -217,9 +217,15 @@ export default function DaftarStok() {
     <div className="space-y-6">
       {/* 1. Large Bread Stock Card */}
       <StockCard
-        stockData={stockData}
+        stockData={{
+          ...stockData,
+          stock: Number(stockData?.stock ?? 0),
+          initialStock: Number(stockData?.initialStock ?? 0),
+          masukHariIni: Number(stockData?.masukHariIni ?? 0),
+          keluarHariIni: Number(stockData?.keluarHariIni ?? 0),
+        }}
         onOpenEditInitialStock={() => {
-          setInitialStockInput(stockData?.initialStock ?? stockData?.stock ?? 0);
+          setInitialStockInput(Number(stockData?.initialStock ?? stockData?.stock ?? 0));
           setIsEditInitialStockOpen(true);
         }}
       />
