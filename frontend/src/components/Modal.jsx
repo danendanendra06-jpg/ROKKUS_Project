@@ -30,15 +30,16 @@ export default function Modal({
   if (!isOpen) return null;
 
   return createPortal(
-    <div
-      className="fixed -inset-1 !m-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md transition-opacity"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <div className="fixed -inset-1 !m-0 z-50 flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <div
+        className="fixed -inset-1 !m-0 bg-slate-900/50 backdrop-blur-md transition-opacity"
+        onClick={onClose}
+      />
+
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidth} rounded-3xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden transform transition-all`}
+        className={`relative w-full ${maxWidth} rounded-3xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden transform transition-all z-10`}
       >
         <div className="px-6 py-4 bg-brand-dark text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -59,7 +60,7 @@ export default function Modal({
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="bg-white p-6 max-h-[80vh] overflow-y-auto">{children}</div>
+        <div className="p-6 bg-white max-h-[80vh] overflow-y-auto">{children}</div>
       </div>
     </div>,
     document.body

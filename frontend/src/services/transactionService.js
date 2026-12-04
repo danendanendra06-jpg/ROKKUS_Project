@@ -1,17 +1,6 @@
 import { USE_MOCK, apiRequest } from './apiClient';
 import { mockStore } from './mockStore';
 
-const extractDateFromTrx = (t, fallbackDate) => {
-  if (t.tanggal_transaksi && /^\d{4}-\d{2}-\d{2}/.test(String(t.tanggal_transaksi))) {
-    return String(t.tanggal_transaksi).slice(0, 10);
-  }
-  const noteDateMatch = String(t.catatan || '').match(/\((\d{4}-\d{2}-\d{2})\)/);
-  if (noteDateMatch) {
-    return noteDateMatch[1];
-  }
-  return fallbackDate;
-};
-
 const formatTrxRow = (t) => {
   const iso = t.created_at ? new Date(t.created_at) : new Date();
   const yyyy = iso.getFullYear();
@@ -19,32 +8,21 @@ const formatTrxRow = (t) => {
   const dd = String(iso.getDate()).padStart(2, '0');
   const hh = String(iso.getHours()).padStart(2, '0');
   const min = String(iso.getMinutes()).padStart(2, '0');
-
-  const dateStr = extractDateFromTrx(t, `${yyyy}-${mm}-${dd}`);
-  const unit = t.satuan || 'pcs';
-  const category = t.kategori || '';
-  const catatanStr = String(t.catatan || '');
-  const toppingMatch = catatanStr.match(/Pembelian topping\s+([\d.]+)\s+([a-zA-Z]+)/i);
-  const isTopping =
-    Boolean(toppingMatch) ||
-    /^Pembelian topping\b/i.test(catatanStr) ||
-    String(category).toLowerCase() === 'topping';
-
-  const totalQty = Number(t.jumlah ?? 0);
-  const displayQty = toppingMatch ? Number(toppingMatch[1]) : totalQty;
-  const displayUnit = toppingMatch ? toppingMatch[2] : unit;
+  const trxDate = t.tanggal_transaksi
+    ? String(t.tanggal_transaksi).slice(0, 10)
+    : `${yyyy}-${mm}-${dd}`;
 
   return {
     id: t.id,
-    datetime: `${dateStr} ${hh}:${min}`,
-    date: dateStr,
+    datetime: `${trxDate} ${hh}:${min}`,
+    date: trxDate,
     type: t.tipe_transaksi,
-    totalQty,
-    displayQty,
-    displayUnit,
-    unit,
-    category,
-    isTopping,
+    unit: t.satuan || 'pcs',
+    category: t.kategori || '',
+    isToppingPurchase:
+      String(t.kategori || '').toLowerCase() === 'topping' ||
+      String(t.catatan || '').toLowerCase().includes('pembelian topping'),
+    totalQty: Number(t.jumlah ?? 0),
     details: t.catatan || t.nama_barang || '-',
     cookingMethod: '-',
     stockBefore:
@@ -125,7 +103,7 @@ export const transactionService = {
           item_id: breadItem.id,
           tipe_transaksi: 'masuk',
           jumlah: Number(payload.qty),
-          tanggal: payload.date || undefined,
+          tanggal: payload.date,
           catatan: catatan.slice(0, 250),
         }),
       });
@@ -133,7 +111,7 @@ export const transactionService = {
       return {
         success: true,
         transaction: formatTrxRow(res.data.transaksi),
-        currentStock: res.data.barang.stok_terkini,
+        currentStock: Number(res.data.barang.stok_terkini ?? 0),
       };
     }
 
@@ -164,7 +142,7 @@ export const transactionService = {
           item_id: breadItem.id,
           tipe_transaksi: 'keluar',
           jumlah: totalBreadQty,
-          tanggal: payload.date || undefined,
+          tanggal: payload.date,
           catatan,
         }),
       });
@@ -172,7 +150,7 @@ export const transactionService = {
       return {
         success: true,
         transaction: formatTrxRow(res.data.transaksi),
-        currentStock: res.data.barang.stok_terkini,
+        currentStock: Number(res.data.barang.stok_terkini ?? 0),
       };
     }
 

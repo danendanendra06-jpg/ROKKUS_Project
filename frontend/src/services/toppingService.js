@@ -18,7 +18,6 @@ export const isCompatibleToppingUnit = (purchaseUnit, baseUnit) => {
   const to = normalizeUnit(baseUnit);
   if (!from || !to) return true;
   if (from === to) return true;
-  // Hanya konversi antar satuan berat (gram <-> kg) yang diizinkan
   return WEIGHT_UNITS.includes(from) && WEIGHT_UNITS.includes(to);
 };
 
@@ -128,14 +127,7 @@ export const toppingService = {
     return { id: String(id), status };
   },
 
-  async createToppingPurchase({
-    toppingId,
-    date,
-    qty,
-    unit,
-    hargaBeli,
-    recordedBy,
-  }) {
+  async createToppingPurchase({ toppingId, date, qty, unit, hargaBeli, recordedBy }) {
     if (USE_MOCK)
       return mockStore.createToppingPurchase({
         toppingId,
@@ -156,9 +148,7 @@ export const toppingService = {
     const purchaseUnit = unit || baseUnit;
     const purchaseDate = date || getTodayDateString();
 
-    // Validasi ketat dan konversi kg <-> gram (melempar error jika satuan tidak kompatibel)
     const convertedQty = convertUnit(qty, purchaseUnit, baseUnit);
-
     const conversionInfo =
       normalizeUnit(purchaseUnit) !== normalizeUnit(baseUnit)
         ? ` (+${convertedQty} ${baseUnit})`

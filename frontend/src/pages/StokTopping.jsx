@@ -64,7 +64,7 @@ export default function StokTopping() {
     toppingId: '',
     date: getTodayDateString(),
     qty: '',
-    unit: 'gram',
+    unit: 'kg',
     hargaBeli: '',
   });
   const [purchaseError, setPurchaseError] = useState('');
@@ -669,7 +669,6 @@ export default function StokTopping() {
               const selectedUnit = purchaseForm.unit;
               const isCompatible = isCompatibleToppingUnit(selectedUnit, baseUnit);
 
-              // Kasus C: Satuan tidak kompatibel (melibatkan pack/toples dengan satuan berbeda)
               if (!isCompatible) {
                 return (
                   <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2">
@@ -696,7 +695,6 @@ export default function StokTopping() {
                 );
               }
 
-              // Kasus B: Satuan kemasan sesuai stok dasar (pack/toples)
               if (!isWeightUnit(baseUnit)) {
                 return (
                   <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs">
@@ -706,7 +704,6 @@ export default function StokTopping() {
                 );
               }
 
-              // Kasus A: Konversi berat otomatis (gram <-> kg)
               const qtyNum = parseFloat(purchaseForm.qty);
               if (
                 selectedUnit &&
