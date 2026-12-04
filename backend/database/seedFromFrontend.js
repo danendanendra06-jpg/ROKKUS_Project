@@ -65,19 +65,10 @@ const seedFromFrontend = async () => {
       null;
     const defaultUserId = pemilikUser ? pemilikUser.id : null;
 
-    const shouldReset = process.argv.includes('--reset');
-    if (shouldReset) {
-      // Bersihkan data percobaan sebelumnya hanya jika --reset diberikan secara eksplisit (akun users tetap aman)
-      await client.query('DELETE FROM stock_transactions');
-      await client.query('DELETE FROM items');
-    } else {
-      const existingItems = await client.query('SELECT COUNT(*)::int AS total FROM items');
-      if (existingItems.rows[0].total > 0) {
-        console.log('Tabel items sudah berisi data; seeding dilewati (gunakan --reset untuk mengulang).');
-        await client.query('ROLLBACK');
-        return;
-      }
-    }
+    // Bersihkan data percobaan sebelumnya di items & stock_transactions (akun users tetap aman)
+    await client.query(
+      'TRUNCATE TABLE stock_transactions, items RESTART IDENTITY CASCADE'
+    );
 
     // 1. Masukkan Stok Utama Roti Hijau Pandan
     const breadStock = Math.max(0, Math.round(Number(initialBreadStock?.stock ?? 45)));
@@ -122,17 +113,11 @@ const seedFromFrontend = async () => {
         currentStock = minThreshold;
       }
 
-      const normalizedUnit = ['gram', 'kg', 'pack', 'toples'].includes(
-        String(top.unit || '').trim().toLowerCase()
-      )
-        ? String(top.unit).trim().toLowerCase()
-        : 'pack';
-
       const topRes = await client.query(
         `INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum)
          VALUES ($1, 'topping', $2, $3, $3, $4)
          RETURNING id`,
-        [top.name, normalizedUnit, currentStock, minThreshold]
+        [top.name, top.unit || 'kg', currentStock, minThreshold]
       );
       const toppingItemId = topRes.rows[0].id;
 

@@ -26,6 +26,7 @@ const getAllStocks = async (req, res) => {
         id, nama_barang, kategori, satuan,
         stok_awal, stok_terkini, batas_minimum,
         COALESCE(penanda, '') AS penanda,
+        COALESCE(status_manual, 'Aman') AS status_manual,
         ${STATUS_SQL},
         updated_at
       FROM items
@@ -55,7 +56,7 @@ const getStockById = async (req, res) => {
   const { id } = req.params;
   try {
     const result = await pool.query(
-      `SELECT id, nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, COALESCE(penanda, '') AS penanda, ${STATUS_SQL}, updated_at
+      `SELECT id, nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, COALESCE(penanda, '') AS penanda, COALESCE(status_manual, 'Aman') AS status_manual, ${STATUS_SQL}, updated_at
        FROM items WHERE id = $1`,
       [id]
     );
@@ -83,13 +84,13 @@ const getStockById = async (req, res) => {
 
 // POST /api/v1/stocks
 const createStock = async (req, res) => {
-  const { nama_barang, kategori, satuan, stok_awal, batas_minimum, penanda } = req.body;
+  const { nama_barang, kategori, satuan, stok_awal, batas_minimum, penanda, status_manual } = req.body;
 
   try {
     const query = `
-      INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, penanda)
-      VALUES ($1, $2, $3, $4, $4, $5, $6)
-      RETURNING id, nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, COALESCE(penanda, '') AS penanda, ${STATUS_SQL}, updated_at
+      INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, penanda, status_manual)
+      VALUES ($1, $2, $3, $4, $4, $5, $6, $7)
+      RETURNING id, nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, COALESCE(penanda, '') AS penanda, COALESCE(status_manual, 'Aman') AS status_manual, ${STATUS_SQL}, updated_at
     `;
 
     const result = await pool.query(query, [
@@ -99,6 +100,7 @@ const createStock = async (req, res) => {
       stok_awal,
       batas_minimum,
       penanda || '',
+      status_manual || 'Aman',
     ]);
     invalidateAiCache();
 
@@ -119,7 +121,7 @@ const createStock = async (req, res) => {
 // PUT /api/v1/stocks/:id
 const updateStock = async (req, res) => {
   const { id } = req.params;
-  const { nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, penanda } = req.body;
+  const { nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, penanda, status_manual } = req.body;
 
   try {
     const query = `
@@ -132,9 +134,10 @@ const updateStock = async (req, res) => {
         stok_terkini = COALESCE($5, stok_terkini),
         batas_minimum = COALESCE($6, batas_minimum),
         penanda = COALESCE($7, penanda),
+        status_manual = COALESCE($8, status_manual),
         updated_at = CURRENT_TIMESTAMP
-      WHERE id = $8
-      RETURNING id, nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, COALESCE(penanda, '') AS penanda, ${STATUS_SQL}, updated_at
+      WHERE id = $9
+      RETURNING id, nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, COALESCE(penanda, '') AS penanda, COALESCE(status_manual, 'Aman') AS status_manual, ${STATUS_SQL}, updated_at
     `;
 
     const result = await pool.query(query, [
@@ -145,6 +148,7 @@ const updateStock = async (req, res) => {
       stok_terkini ?? null,
       batas_minimum ?? null,
       penanda === undefined ? null : (penanda ?? ''),
+      status_manual ?? null,
       id,
     ]);
 

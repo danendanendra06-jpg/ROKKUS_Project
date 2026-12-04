@@ -18,11 +18,13 @@ CREATE TABLE IF NOT EXISTS items (
     stok_terkini NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (stok_terkini >= 0),
     batas_minimum NUMERIC(12, 2) NOT NULL DEFAULT 10 CHECK (batas_minimum >= 0),
     penanda VARCHAR(50) DEFAULT '',
+    status_manual VARCHAR(30) DEFAULT 'Aman',
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Pastikan kolom penanda dan tipe desimal tersedia jika tabel items sudah dibuat sebelumnya
+-- Pastikan kolom penanda, status_manual, dan tipe desimal tersedia jika tabel items sudah dibuat sebelumnya
 ALTER TABLE items ADD COLUMN IF NOT EXISTS penanda VARCHAR(50) DEFAULT '';
+ALTER TABLE items ADD COLUMN IF NOT EXISTS status_manual VARCHAR(30) DEFAULT 'Aman';
 ALTER TABLE items ALTER COLUMN stok_awal TYPE NUMERIC(12, 2) USING stok_awal::NUMERIC(12, 2);
 ALTER TABLE items ALTER COLUMN stok_terkini TYPE NUMERIC(12, 2) USING stok_terkini::NUMERIC(12, 2);
 ALTER TABLE items ALTER COLUMN batas_minimum TYPE NUMERIC(12, 2) USING batas_minimum::NUMERIC(12, 2);
@@ -36,12 +38,15 @@ CREATE TABLE IF NOT EXISTS stock_transactions (
     stok_sebelum NUMERIC(12, 2) NOT NULL,
     stok_sesudah NUMERIC(12, 2) NOT NULL,
     harga_beli NUMERIC(12, 2) DEFAULT NULL,
+    tanggal_transaksi DATE DEFAULT CURRENT_DATE,
     catatan TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Pastikan kolom harga_beli dan tipe desimal tersedia jika tabel stock_transactions sudah dibuat sebelumnya
+-- Pastikan kolom harga_beli, tanggal_transaksi, dan tipe desimal tersedia jika tabel stock_transactions sudah dibuat sebelumnya
 ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS harga_beli NUMERIC(12, 2) DEFAULT NULL;
+ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS tanggal_transaksi DATE;
+UPDATE stock_transactions SET tanggal_transaksi = created_at::date WHERE tanggal_transaksi IS NULL;
 ALTER TABLE stock_transactions ALTER COLUMN jumlah TYPE NUMERIC(12, 2) USING jumlah::NUMERIC(12, 2);
 ALTER TABLE stock_transactions ALTER COLUMN stok_sebelum TYPE NUMERIC(12, 2) USING stok_sebelum::NUMERIC(12, 2);
 ALTER TABLE stock_transactions ALTER COLUMN stok_sesudah TYPE NUMERIC(12, 2) USING stok_sesudah::NUMERIC(12, 2);

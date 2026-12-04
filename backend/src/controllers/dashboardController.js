@@ -62,11 +62,12 @@ const getDashboardData = async (req, res) => {
       SELECT 
         t.id, t.item_id, i.nama_barang, i.satuan,
         t.tipe_transaksi, t.jumlah, t.stok_sebelum, t.stok_sesudah,
+        TO_CHAR(COALESCE(t.tanggal_transaksi, t.created_at::date), 'YYYY-MM-DD') AS tanggal_transaksi,
         t.catatan, u.nama AS dicatat_oleh, t.created_at
       FROM stock_transactions t
       JOIN items i ON t.item_id = i.id
       LEFT JOIN users u ON t.user_id = u.id
-      ORDER BY t.created_at DESC, t.id DESC
+      ORDER BY COALESCE(t.tanggal_transaksi, t.created_at::date) DESC, t.created_at DESC, t.id DESC
       LIMIT 10
     `);
 
@@ -82,12 +83,13 @@ const getDashboardData = async (req, res) => {
         t.stok_sebelum,
         t.stok_sesudah,
         t.harga_beli,
+        TO_CHAR(COALESCE(t.tanggal_transaksi, t.created_at::date), 'YYYY-MM-DD') AS tanggal_transaksi,
         t.catatan,
         t.created_at
       FROM stock_transactions t
       JOIN items i ON t.item_id = i.id
-      WHERE t.created_at >= NOW() - INTERVAL '7 days'
-      ORDER BY t.created_at ASC, t.id ASC
+      WHERE COALESCE(t.tanggal_transaksi, t.created_at::date) >= CURRENT_DATE - INTERVAL '7 days'
+      ORDER BY COALESCE(t.tanggal_transaksi, t.created_at::date) ASC, t.created_at ASC, t.id ASC
     `);
 
     const rawItems = stocksResult.rows;
@@ -113,7 +115,7 @@ const getDashboardData = async (req, res) => {
       stok_habis: items.filter((i) => i.status_dasar === 'habis').length,
     };
 
-    // Filter hanya item fisik (bahan_utama & topping) untuk dikirim ke GenAI / ML
+    // Filter hanya inventaris fisik (bahan_utama & topping); kecualikan varian menu bersaldo 0
     const PHYSICAL_CATEGORIES = new Set(['bahan_utama', 'topping']);
     const aiRawItems = rawItems.filter((row) =>
       PHYSICAL_CATEGORIES.has(String(row.kategori || '').trim().toLowerCase())
@@ -194,6 +196,7 @@ const getDashboardData = async (req, res) => {
         tipe_transaksi: t.tipe_transaksi,
         jumlah: Number(t.jumlah || 0),
         harga_beli: t.harga_beli !== null && t.harga_beli !== undefined ? Number(t.harga_beli) : null,
+        tanggal_transaksi: t.tanggal_transaksi,
         created_at: t.created_at,
       })),
     };
@@ -221,7 +224,7 @@ const getDashboardData = async (req, res) => {
       const mlApiUrl = process.env.ML_API_URL;
       const genAiApiUrl = process.env.GENAI_API_URL;
 
-      // 1. Jalur Utama Tunggal: Panggil GenAI (yang secara internal juga memanggil ML)
+      // 1. Jalur Utama Tunggal: GenAI (internal memanggil ML)
       if (genAiApiUrl && genAiPayloadItems.length > 0) {
         try {
           const genRes = await axios.post(
@@ -258,7 +261,7 @@ const getDashboardData = async (req, res) => {
           if (aiMlPredictions.length > 0 && aiMlForecasts.length > 0) {
             mlAvailable = true;
             console.log(
-              '[AI] GenAI sehat & mengembalikan ml_predictions + ml_forecasts; pemanggilan langsung ke ML_API_URL dilewati (tanpa duplikasi).'
+              '[AI] GenAI sehat & mengembalikan ml_predictions + ml_forecasts; pemanggilan langsung ke ML_API_URL dilewati.'
             );
           }
 
@@ -280,7 +283,7 @@ const getDashboardData = async (req, res) => {
         }
       }
 
-      // 2. Fallback Kondisional ke ML_API_URL hanya jika GenAI gagal ATAU ml_predictions/ml_forecasts kosong
+      // 2. Fallback Kondisional ke ML_API_URL hanya jika GenAI gagal atau ml_predictions/ml_forecasts kosong
       const needPredictFallback = aiMlPredictions.length === 0;
       const needForecastFallback = aiMlForecasts.length === 0;
 

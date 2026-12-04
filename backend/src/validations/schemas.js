@@ -33,6 +33,7 @@ const createStockSchema = Joi.object({
     'number.min': 'Batas minimum tidak boleh negatif',
   }),
   penanda: Joi.string().trim().max(50).allow('', null).default(''),
+  status_manual: Joi.string().valid('Aman', 'Hampir Habis', 'Habis').default('Aman'),
 });
 
 const updateStockSchema = Joi.object({
@@ -43,6 +44,9 @@ const updateStockSchema = Joi.object({
   stok_terkini: Joi.number().min(0),
   batas_minimum: Joi.number().min(0),
   penanda: Joi.string().trim().max(50).allow('', null),
+  status_manual: Joi.string().valid('Aman', 'Hampir Habis', 'Habis').messages({
+    'any.only': 'Status manual harus bernilai "Aman", "Hampir Habis", atau "Habis"',
+  }),
 }).min(1).messages({
   'object.min': 'Minimal satu field harus diisi untuk memperbarui data barang',
 });
@@ -65,6 +69,22 @@ const createTransactionSchema = Joi.object({
     'number.base': 'Harga pembelian harus berupa angka',
     'number.min': 'Harga pembelian tidak boleh negatif',
   }),
+  satuan_beli: Joi.string()
+    .trim()
+    .lowercase()
+    .valid('gram', 'kg', 'pack', 'toples')
+    .allow('', null)
+    .optional()
+    .messages({
+      'any.only': 'Satuan beli harus bernilai "gram", "kg", "pack", atau "toples"',
+    }),
+  tanggal: Joi.string()
+    .pattern(/^\d{4}-\d{2}-\d{2}$/)
+    .allow('', null)
+    .optional()
+    .messages({
+      'string.pattern.base': 'Format tanggal transaksi harus YYYY-MM-DD',
+    }),
   catatan: Joi.string().trim().max(255).allow('', null).default(''),
 });
 
