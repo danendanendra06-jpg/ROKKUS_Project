@@ -172,7 +172,7 @@ export default function Dashboard() {
     return <ErrorState message={summaryError} onRetry={loadSummary} />;
   }
 
-  const currentStock = summaryData?.stock ?? 0;
+  const currentStock = Number(summaryData?.stock ?? 0);
   const status = getBreadStockStatus(currentStock, LOW_STOCK_THRESHOLD);
   const chartData = summaryData?.topSales || [];
 
@@ -455,7 +455,7 @@ export default function Dashboard() {
                                   {fc.nama_barang || fc.id_barang || `Item ${idx + 1}`}
                                 </p>
                                 <p className="text-[10px] text-white/60 tabular-nums">
-                                  Min: {fc.batas_minimum ?? 0} {unitLabel}
+                                  Min: {formatForecastStock(fc.batas_minimum)} {unitLabel}
                                 </p>
                               </div>
                               <div className="flex items-center gap-2 shrink-0">

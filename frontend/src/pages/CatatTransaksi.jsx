@@ -743,14 +743,14 @@ export default function CatatTransaksi() {
       {confirmModal.isOpen &&
         createPortal(
           <div
-            className="fixed inset-0 m-0 !mt-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md"
+            className="fixed -inset-1 !m-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md"
             onClick={(e) => {
               if (e.target === e.currentTarget && !isSubmitting) {
                 setConfirmModal({ isOpen: false, type: null });
               }
             }}
           >
-            <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border-0 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="rounded-3xl w-full max-w-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-brand-dark text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -779,7 +779,7 @@ export default function CatatTransaksi() {
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-5">
+            <div className="bg-white p-6 overflow-y-auto space-y-5">
               {confirmModal.type === 'keluar' ? (
                 <>
                   {/* Info Metadata Transaksi Keluar */}

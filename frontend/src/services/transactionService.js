@@ -1,6 +1,17 @@
 import { USE_MOCK, apiRequest } from './apiClient';
 import { mockStore } from './mockStore';
 
+const extractDateFromTrx = (t, fallbackDate) => {
+  if (t.tanggal_transaksi && /^\d{4}-\d{2}-\d{2}/.test(String(t.tanggal_transaksi))) {
+    return String(t.tanggal_transaksi).slice(0, 10);
+  }
+  const noteDateMatch = String(t.catatan || '').match(/\((\d{4}-\d{2}-\d{2})\)/);
+  if (noteDateMatch) {
+    return noteDateMatch[1];
+  }
+  return fallbackDate;
+};
+
 const formatTrxRow = (t) => {
   const iso = t.created_at ? new Date(t.created_at) : new Date();
   const yyyy = iso.getFullYear();
@@ -9,6 +20,7 @@ const formatTrxRow = (t) => {
   const hh = String(iso.getHours()).padStart(2, '0');
   const min = String(iso.getMinutes()).padStart(2, '0');
 
+  const dateStr = extractDateFromTrx(t, `${yyyy}-${mm}-${dd}`);
   const unit = t.satuan || 'pcs';
   const category = t.kategori || '';
   const catatanStr = String(t.catatan || '');
@@ -24,8 +36,8 @@ const formatTrxRow = (t) => {
 
   return {
     id: t.id,
-    datetime: `${yyyy}-${mm}-${dd} ${hh}:${min}`,
-    date: `${yyyy}-${mm}-${dd}`,
+    datetime: `${dateStr} ${hh}:${min}`,
+    date: dateStr,
     type: t.tipe_transaksi,
     totalQty,
     displayQty,
@@ -113,6 +125,7 @@ export const transactionService = {
           item_id: breadItem.id,
           tipe_transaksi: 'masuk',
           jumlah: Number(payload.qty),
+          tanggal: payload.date || undefined,
           catatan: catatan.slice(0, 250),
         }),
       });
@@ -151,6 +164,7 @@ export const transactionService = {
           item_id: breadItem.id,
           tipe_transaksi: 'keluar',
           jumlah: totalBreadQty,
+          tanggal: payload.date || undefined,
           catatan,
         }),
       });

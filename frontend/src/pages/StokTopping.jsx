@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { toppingService } from '../services/toppingService';
+import {
+  toppingService,
+  convertUnit,
+  getCompatibleUnits,
+  isCompatibleToppingUnit,
+  isWeightUnit,
+  needsPackContent,
+} from '../services/toppingService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import StatusBadge from '../components/StatusBadge';
@@ -59,6 +66,7 @@ export default function StokTopping() {
     date: getTodayDateString(),
     qty: '',
     unit: 'gram',
+    packContentGrams: '',
     hargaBeli: '',
   });
   const [purchaseError, setPurchaseError] = useState('');
@@ -176,14 +184,12 @@ export default function StokTopping() {
   const openPurchaseModal = (toppingId = '') => {
     const targetId = toppingId || toppings[0]?.id || '';
     const targetTopping = toppings.find((t) => String(t.id) === String(targetId));
-    const defaultUnit = TOPPING_UNITS.includes(targetTopping?.unit)
-      ? targetTopping.unit
-      : 'gram';
     setPurchaseForm({
       toppingId: targetId,
       date: getTodayDateString(),
       qty: '',
-      unit: defaultUnit,
+      unit: targetTopping?.unit || 'gram',
+      packContentGrams: '',
       hargaBeli: '',
     });
     setPurchaseError('');
@@ -205,6 +211,29 @@ export default function StokTopping() {
       return;
     }
 
+    const selectedTop = toppings.find(
+      (t) => String(t.id) === String(purchaseForm.toppingId)
+    );
+    if (
+      selectedTop?.unit &&
+      !isCompatibleToppingUnit(purchaseForm.unit, selectedTop.unit)
+    ) {
+      setPurchaseError(
+        `Satuan '${purchaseForm.unit}' tidak dapat dikonversi otomatis ke '${selectedTop.unit}'. Gunakan satuan yang sesuai dengan stok dasar item.`
+      );
+      return;
+    }
+
+    const requirePackContent = needsPackContent(purchaseForm.unit, selectedTop?.unit);
+    let packContentGrams = null;
+    if (requirePackContent) {
+      packContentGrams = parseFloat(purchaseForm.packContentGrams);
+      if (isNaN(packContentGrams) || packContentGrams <= 0) {
+        setPurchaseError('Isi per kemasan (gram) wajib diisi dan harus lebih dari 0');
+        return;
+      }
+    }
+
     const currentManualStatuses = new Map(
       toppings.map((t) => [t.id, formatManualStatus(t.status)])
     );
@@ -216,6 +245,7 @@ export default function StokTopping() {
         date: purchaseForm.date,
         qty,
         unit: purchaseForm.unit,
+        packContentGrams,
         hargaBeli,
         recordedBy: user?.name || 'Pemilik ROKKUS',
       });
@@ -554,7 +584,8 @@ export default function StokTopping() {
                   );
                   return selectedTop ? (
                     <span className="text-[11px] font-semibold text-slate-500">
-                      Stok dasar: <strong className="text-brand-dark">{selectedTop.unit}</strong>
+                      Stok dasar:{' '}
+                      <strong className="text-brand-dark">{selectedTop.unit}</strong>
                     </span>
                   ) : null;
                 })()}
@@ -564,13 +595,11 @@ export default function StokTopping() {
                 onChange={(e) => {
                   const nextId = e.target.value;
                   const nextTop = toppings.find((t) => String(t.id) === String(nextId));
-                  const nextUnit = TOPPING_UNITS.includes(nextTop?.unit)
-                    ? nextTop.unit
-                    : purchaseForm.unit;
                   setPurchaseForm({
                     ...purchaseForm,
                     toppingId: nextId,
-                    unit: nextUnit,
+                    unit: nextTop?.unit || purchaseForm.unit,
+                    packContentGrams: '',
                   });
                   if (purchaseError) setPurchaseError('');
                 }}
@@ -636,14 +665,97 @@ export default function StokTopping() {
                   }}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-medium bg-white"
                 >
-                  {TOPPING_UNITS.map((unit) => (
-                    <option key={unit} value={unit}>
-                      {unit}
-                    </option>
-                  ))}
+                  {(() => {
+                    const selectedTop = toppings.find(
+                      (t) => String(t.id) === String(purchaseForm.toppingId)
+                    );
+                    return getCompatibleUnits(selectedTop?.unit || purchaseForm.unit).map(
+                      (unit) => (
+                        <option key={unit} value={unit}>
+                          {unit}
+                        </option>
+                      )
+                    );
+                  })()}
                 </select>
               </div>
             </div>
+
+            {(() => {
+              const selectedTop = toppings.find(
+                (t) => String(t.id) === String(purchaseForm.toppingId)
+              );
+              if (!selectedTop?.unit) return null;
+
+              if (!isWeightUnit(selectedTop.unit)) {
+                return (
+                  <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs">
+                    Item ini dicatat per kemasan (<strong>{selectedTop.unit}</strong>)
+                    sehingga tidak dapat dikonversi otomatis ke kg/gram.
+                  </div>
+                );
+              }
+
+              const requirePack = needsPackContent(purchaseForm.unit, selectedTop.unit);
+              const qtyNum = parseFloat(purchaseForm.qty);
+              const packNum = parseFloat(purchaseForm.packContentGrams);
+
+              return (
+                <>
+                  {requirePack && (
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Isi per Kemasan (gram) <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="1"
+                        value={purchaseForm.packContentGrams}
+                        onChange={(e) => {
+                          setPurchaseForm({
+                            ...purchaseForm,
+                            packContentGrams: e.target.value,
+                          });
+                          if (purchaseError) setPurchaseError('');
+                        }}
+                        placeholder="Contoh: 350 atau 500"
+                        className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-bold tabular-nums"
+                        required
+                      />
+                    </div>
+                  )}
+
+                  {purchaseForm.unit &&
+                    selectedTop.unit.toLowerCase() !== purchaseForm.unit.toLowerCase() &&
+                    Number.isFinite(qtyNum) &&
+                    qtyNum > 0 &&
+                    (!requirePack || (Number.isFinite(packNum) && packNum > 0)) &&
+                    (() => {
+                      try {
+                        const converted = convertUnit(
+                          qtyNum,
+                          purchaseForm.unit,
+                          selectedTop.unit,
+                          requirePack ? packNum : null
+                        );
+                        return (
+                          <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                            Konversi otomatis:{' '}
+                            <strong>
+                              {qtyNum} {purchaseForm.unit}
+                              {requirePack ? ` @ ${packNum} gram` : ''}
+                            </strong>{' '}
+                            = <strong>+{converted} {selectedTop.unit}</strong> ke stok dasar.
+                          </div>
+                        );
+                      } catch {
+                        return null;
+                      }
+                    })()}
+                </>
+              );
+            })()}
 
             {/* Harga Pembelian (Rp) */}
             <div>

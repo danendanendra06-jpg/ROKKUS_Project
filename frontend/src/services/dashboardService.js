@@ -13,7 +13,7 @@ const roundMaxOneDecimal = (val) => {
 const formatHumanAiSummary = (rawSummary) => {
   if (!rawSummary || typeof rawSummary !== 'string') return '';
 
-  let cleaned = rawSummary
+  const cleaned = rawSummary
     .replace(/^Ringkasan Stok Harian\s*\([^)]*\)\s*(?:untuk\s+[^:]+)?:\s*/i, '')
     .replace(/\bEMPTY\s*\(habis\)/gi, 'habis')
     .replace(/\bLOW\s*\(menipis\)/gi, 'menipis')
@@ -34,12 +34,8 @@ const formatHumanAiSummary = (rawSummary) => {
     const lowCount = Number(statsMatch[2]);
     const safeCount = Number(statsMatch[3]);
 
-    const emptyListMatch = cleaned.match(
-      /Stok habis[^:]*:\s*([^.]+)\./i
-    );
-    const lowListMatch = cleaned.match(
-      /Stok menipis[^:]*:\s*([^.]+)\./i
-    );
+    const emptyListMatch = cleaned.match(/Stok habis[^:]*:\s*([^.]+)\./i);
+    const lowListMatch = cleaned.match(/Stok menipis[^:]*:\s*([^.]+)\./i);
 
     const cleanItemNames = (rawList) =>
       rawList
@@ -109,20 +105,28 @@ export const dashboardService = {
 
     const todayBreadTrx = breadItem
       ? allTrx.filter(
-          (t) => t.item_id === breadItem.id && (t.created_at || '').slice(0, 10) === today
+          (t) =>
+            t.item_id === breadItem.id &&
+            (t.tanggal_transaksi || t.created_at || '').slice(0, 10) === today
         )
       : [];
 
-    const masukHariIni = todayBreadTrx
-      .filter((t) => t.tipe_transaksi === 'masuk')
-      .reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
+    const masukHariIni = Number(
+      todayBreadTrx
+        .filter((t) => t.tipe_transaksi === 'masuk')
+        .reduce((sum, t) => sum + Number(t.jumlah || 0), 0)
+    );
 
-    const keluarHariIni = todayBreadTrx
-      .filter((t) => t.tipe_transaksi === 'keluar')
-      .reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
+    const keluarHariIni = Number(
+      todayBreadTrx
+        .filter((t) => t.tipe_transaksi === 'keluar')
+        .reduce((sum, t) => sum + Number(t.jumlah || 0), 0)
+    );
 
     const todayKeluar = allTrx.filter(
-      (t) => t.tipe_transaksi === 'keluar' && (t.created_at || '').slice(0, 10) === today
+      (t) =>
+        t.tipe_transaksi === 'keluar' &&
+        (t.tanggal_transaksi || t.created_at || '').slice(0, 10) === today
     );
 
     const topSales = daftarStok
@@ -147,9 +151,14 @@ export const dashboardService = {
       const hh = String(iso.getHours()).padStart(2, '0');
       const min = String(iso.getMinutes()).padStart(2, '0');
 
+      const datePart =
+        t.tanggal_transaksi && /^\d{4}-\d{2}-\d{2}/.test(String(t.tanggal_transaksi))
+          ? String(t.tanggal_transaksi).slice(0, 10)
+          : `${yyyy}-${mm}-${dd}`;
+
       return {
         id: t.id,
-        datetime: `${yyyy}-${mm}-${dd} ${hh}:${min}`,
+        datetime: `${datePart} ${hh}:${min}`,
         type: t.tipe_transaksi,
         totalQty: Number(t.jumlah || 0),
         details: t.catatan || t.nama_barang || '-',
@@ -160,8 +169,8 @@ export const dashboardService = {
 
     return {
       stock: Number(breadItem?.stok_terkini ?? 0),
-      masukHariIni,
-      keluarHariIni,
+      masukHariIni: Number(masukHariIni ?? 0),
+      keluarHariIni: Number(keluarHariIni ?? 0),
       topSales,
       recentTransactions,
     };
@@ -198,30 +207,34 @@ export const dashboardService = {
       daftarStok.map((item) => [String(item.nama_barang || '').trim().toLowerCase(), item])
     );
 
-    const normalizedForecasts = Array.isArray(ai.ml_forecasts)
-      ? ai.ml_forecasts.map((fc) => {
-          const matchedById =
-            fc.id_barang !== undefined && fc.id_barang !== null
-              ? stockById.get(String(fc.id_barang))
-              : fc.item_id !== undefined && fc.item_id !== null
-              ? stockById.get(String(fc.item_id))
-              : null;
-          const nameKey = String(fc.nama_barang || fc.rasa || '')
-            .trim()
-            .toLowerCase();
-          const matchedItem = matchedById || stockByName.get(nameKey) || null;
-          const resolvedUnit = fc.unit || fc.satuan || matchedItem?.satuan || 'pcs';
-          const isPcsUnit = String(resolvedUnit).trim().toLowerCase() === 'pcs';
+    const resolveUnit = (entry) => {
+      const matchedById =
+        entry.id_barang !== undefined && entry.id_barang !== null
+          ? stockById.get(String(entry.id_barang))
+          : entry.item_id !== undefined && entry.item_id !== null
+          ? stockById.get(String(entry.item_id))
+          : null;
+      const nameKey = String(entry.nama_barang || entry.rasa || '')
+        .trim()
+        .toLowerCase();
+      const matchedItem = matchedById || stockByName.get(nameKey) || null;
+      return entry.unit || entry.satuan || matchedItem?.satuan || 'pcs';
+    };
 
-          return {
-            ...fc,
-            unit: resolvedUnit,
-            batas_minimum: Number(fc.batas_minimum ?? matchedItem?.batas_minimum ?? 0),
-            predicted_stock: isPcsUnit
-              ? Math.round(Number(fc.predicted_stock) || 0)
-              : roundMaxOneDecimal(fc.predicted_stock),
-          };
-        })
+    const normalizedPredictions = Array.isArray(ai.ml_predictions)
+      ? ai.ml_predictions.map((pred) => ({
+          ...pred,
+          unit: resolveUnit(pred),
+        }))
+      : [];
+
+    const normalizedForecasts = Array.isArray(ai.ml_forecasts)
+      ? ai.ml_forecasts.map((fc) => ({
+          ...fc,
+          unit: resolveUnit(fc),
+          predicted_stock: roundMaxOneDecimal(fc.predicted_stock),
+          batas_minimum: roundMaxOneDecimal(fc.batas_minimum),
+        }))
       : [];
 
     return {
@@ -233,7 +246,7 @@ export const dashboardService = {
         formatHumanAiSummary(ai.ringkasan_harian) ||
         'Prediksi Machine Learning berhasil dimuat dari layanan AI.',
       recommendations: Array.isArray(ai.saran_aksi) ? ai.saran_aksi : [],
-      mlPredictions: Array.isArray(ai.ml_predictions) ? ai.ml_predictions : [],
+      mlPredictions: normalizedPredictions,
       mlForecasts: normalizedForecasts,
       meta: ai.meta_genai || null,
     };
