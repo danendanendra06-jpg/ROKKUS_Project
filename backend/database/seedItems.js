@@ -18,10 +18,10 @@ const initialItems = [
   { nama_barang: 'Abon Sapi', kategori: 'Roti Asin', satuan: 'pcs', stok_awal: 0, stok_terkini: 0, batas_minimum: 0 },
 
   // 4. Stok Topping (Bahan Baku)
-  { nama_barang: 'Selai Coklat Crunchy', kategori: 'topping', satuan: 'kg', stok_awal: 5, stok_terkini: 4, batas_minimum: 2 },
+  { nama_barang: 'Selai Coklat / Coklat Crunchy', kategori: 'topping', satuan: 'gram', stok_awal: 364, stok_terkini: 364, batas_minimum: 182 },
   { nama_barang: 'Keju Cheddar Parut', kategori: 'topping', satuan: 'kg', stok_awal: 4, stok_terkini: 2, batas_minimum: 2 },
-  { nama_barang: 'Selai Nutella', kategori: 'topping', satuan: 'jar', stok_awal: 3, stok_terkini: 0, batas_minimum: 1 },
-  { nama_barang: 'Selai Lotus Biscoff', kategori: 'topping', satuan: 'jar', stok_awal: 3, stok_terkini: 3, batas_minimum: 1 },
+  { nama_barang: 'Selai Nutella', kategori: 'topping', satuan: 'toples', stok_awal: 3, stok_terkini: 0, batas_minimum: 1 },
+  { nama_barang: 'Selai Lotus Biscoff', kategori: 'topping', satuan: 'toples', stok_awal: 3, stok_terkini: 3, batas_minimum: 1 },
 ];
 
 const seedItems = async () => {

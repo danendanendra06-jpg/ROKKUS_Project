@@ -54,6 +54,26 @@ const MENU_TAGS = {
   'Telur Beef Sosis': 'Best Seller',
 };
 
+const TOPPING_BASE_UNITS = {
+  'selai lotus biscoff': 'toples',
+  'selai nutella': 'toples',
+  'selai ovomaltine': 'toples',
+  'selai kacang (peanut butter)': 'toples',
+  sosis: 'pack',
+  'smoked beef / daging sapi': 'pack',
+  'keju slice': 'pack',
+  'coklat silverqueen': 'pack',
+  'saus mayones': 'pack',
+  'telur ayam': 'kg',
+  'keju cheddar parut': 'kg',
+  'selai coklat / coklat crunchy': 'gram',
+  'selai srikaya': 'gram',
+  'selai strawberry': 'gram',
+  'selai blueberry': 'gram',
+  'selai tiramisu': 'gram',
+  'selai greentea': 'gram',
+};
+
 const seedFromDataScience = async () => {
   const shouldReset = process.argv.includes('--reset');
   const client = await pool.connect();
@@ -121,9 +141,8 @@ const seedFromDataScience = async () => {
       const rawUnit = String(row.unit || '').trim().toLowerCase();
       let itemUnit = isBaseBread
         ? 'pcs'
-        : ['gram', 'kg', 'pack', 'toples'].includes(rawUnit)
-        ? rawUnit
-        : 'pack';
+        : TOPPING_BASE_UNITS[key] ||
+          (['gram', 'kg', 'pack', 'toples'].includes(rawUnit) ? rawUnit : 'pack');
 
       if (existing) {
         itemId = existing.id;
