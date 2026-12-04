@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -26,6 +27,81 @@ import {
   Tooltip,
   Cell,
 } from 'recharts';
+
+const cleanRecommendationText = (rawText) => {
+  let text = String(rawText || '')
+    .replace(/\s*\((?:==|<=|>=|<|>|=)\s*[^)]+\)/g, '')
+    .replace(/\b(\d+)\.0(\s+[a-zA-Z]+)/g, '$1$2')
+    .replace(/karena stok habis\b/gi, 'karena stok saat ini habis')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Hapus pengulangan nama barang di awal kalimat ("Nama Barang: ... Nama Barang ...")
+  const prefixMatch = text.match(/^([^:]{2,80}):\s*(.+)$/);
+  if (prefixMatch) {
+    const prefix = prefixMatch[1].trim();
+    const rest = prefixMatch[2].trim();
+    if (rest.toLowerCase().includes(prefix.toLowerCase())) {
+      text = rest;
+    }
+  }
+
+  return text;
+};
+
+const parseRecommendation = (raw) => {
+  const str = String(raw || '').trim();
+  const match = str.match(/^\[([A-Z0-9_-]+)\]\s*(.*)$/i);
+  if (!match) {
+    return {
+      isNoAction: false,
+      badge: null,
+      badgeClass: '',
+      text: cleanRecommendationText(str),
+    };
+  }
+
+  const tag = match[1].toUpperCase();
+  const text = cleanRecommendationText(match[2].trim() || str);
+
+  if (tag === 'NO_ACTION' || tag === 'SAFE' || tag === 'AMAN') {
+    return { isNoAction: true, badge: null, badgeClass: '', text };
+  }
+  if (tag.includes('URGENT') || tag.includes('CRITICAL')) {
+    return {
+      isNoAction: false,
+      badge: 'Segera Restock',
+      badgeClass: 'bg-red-500/20 text-red-200 border-red-400/30',
+      text,
+    };
+  }
+  if (tag.includes('RESTOCK')) {
+    return {
+      isNoAction: false,
+      badge: 'Perlu Restock',
+      badgeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
+      text,
+    };
+  }
+  if (tag.includes('ML_RISK')) {
+    return {
+      isNoAction: false,
+      badge: 'Prediksi ML',
+      badgeClass: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
+      text,
+    };
+  }
+  return { isNoAction: false, badge: null, badgeClass: '', text };
+};
+
+const formatForecastStock = (val, unit = '') => {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return '0';
+  if (String(unit).toLowerCase() === 'pcs') {
+    return String(Math.round(num));
+  }
+  return Number(num.toFixed(1)).toString();
+};
 
 export default function Dashboard() {
   const [summaryData, setSummaryData] = useState(null);
@@ -58,11 +134,11 @@ export default function Dashboard() {
   };
 
   // Load AI Summary Independently
-  const loadAiSummary = async (shouldFail) => {
+  const loadAiSummary = async (shouldFail, forceRefresh = false) => {
     try {
       setLoadingAi(true);
       setAiError(null);
-      const data = await dashboardService.getAiSummary(shouldFail);
+      const data = await dashboardService.getAiSummary(shouldFail, forceRefresh);
       setAiData(data);
     } catch (err) {
       setAiError(
@@ -99,7 +175,7 @@ export default function Dashboard() {
     return <ErrorState message={summaryError} onRetry={loadSummary} />;
   }
 
-  const currentStock = summaryData?.stock ?? 0;
+  const currentStock = Number(summaryData?.stock ?? 0);
   const status = getBreadStockStatus(currentStock, LOW_STOCK_THRESHOLD);
   const chartData = summaryData?.topSales || [];
 
@@ -221,6 +297,17 @@ export default function Dashboard() {
                 </span>
               </h3>
             </div>
+
+            <button
+              type="button"
+              onClick={() => loadAiSummary(simulateAiFail, true)}
+              disabled={loadingAi}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-50 text-xs font-semibold text-white border border-white/15 transition-all"
+              title="Muat ulang analisis GenAI dan prediksi ML terbaru"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingAi ? 'animate-spin' : ''}`} />
+              <span>{loadingAi ? 'Memperbarui...' : 'Perbarui Analisis AI'}</span>
+            </button>
           </div>
 
           {/* AI Loading State: Dedicated Skeleton */}
@@ -247,24 +334,149 @@ export default function Dashboard() {
 
           {/* AI Success State: Insights text & recommendations */}
           {!loadingAi && !aiError && aiData && (
-            <div className="space-y-3 pt-1">
+            <div className="space-y-4 pt-1">
               <p className="text-sm text-brand-cream/90 leading-relaxed font-normal">
                 {aiData.summary}
               </p>
-              {aiData.recommendations && (
-                <div className="pt-2 border-t border-white/10 space-y-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brand-accent">
-                    Rekomendasi Operasional:
-                  </span>
-                  {aiData.recommendations.map((rec, i) => (
-                    <div
-                      key={i}
-                      className="flex items-start gap-2 text-xs text-white/80"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-light shrink-0 mt-0.5" />
-                      <span>{rec}</span>
+              {aiData.recommendations && aiData.recommendations.length > 0 && (() => {
+                const parsedRecs = aiData.recommendations.map(parseRecommendation);
+                const hasNoAction = parsedRecs.some((r) => r.isNoAction);
+                const actionableRecs = parsedRecs.filter((r) => !r.isNoAction);
+
+                return (
+                  <div className="pt-2 border-t border-white/10 space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand-accent">
+                      Rekomendasi Operasional:
+                    </span>
+                    {actionableRecs.map((rec, i) => (
+                      <div
+                        key={i}
+                        className="flex items-start gap-2 text-xs text-white/85"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-brand-light shrink-0 mt-0.5" />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {rec.badge && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${rec.badgeClass}`}
+                            >
+                              {rec.badge}
+                            </span>
+                          )}
+                          <span>{rec.text}</span>
+                        </div>
+                      </div>
+                    ))}
+                    {hasNoAction && (
+                      <div className="flex items-start gap-2 text-xs text-emerald-200/90">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>Semua bahan baku lainnya dalam kondisi aman.</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* ML Predictions & Forecasts Grid */}
+              {((aiData.mlPredictions && aiData.mlPredictions.length > 0) ||
+                (aiData.mlForecasts && aiData.mlForecasts.length > 0)) && (
+                <div className="pt-3 border-t border-white/10 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* ML Predictions: Klasifikasi Risiko Stok */}
+                  {aiData.mlPredictions && aiData.mlPredictions.length > 0 && (
+                    <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-brand-accent">
+                          Prediksi Status Stok (ML)
+                        </span>
+                        <span className="text-[10px] text-white/60">
+                          {aiData.mlPredictions.length} item
+                        </span>
+                      </div>
+                      <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        {aiData.mlPredictions.map((pred, idx) => {
+                          const st = String(pred.status || '').toLowerCase();
+                          const badgeClass =
+                            st === 'habis'
+                              ? 'bg-red-500/20 text-red-200 border-red-400/30'
+                              : st === 'menipis'
+                              ? 'bg-amber-500/20 text-amber-200 border-amber-400/30'
+                              : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30';
+                          const conf = pred.probabilitas?.[st];
+                          return (
+                            <div
+                              key={idx}
+                              className="flex items-center justify-between gap-2 text-xs bg-black/20 rounded-xl px-3 py-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-semibold text-white truncate">
+                                  {pred.rasa || pred.nama_barang || `Item ${idx + 1}`}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {typeof conf === 'number' && (
+                                  <span className="text-[10px] text-white/70 tabular-nums">
+                                    {Math.round(conf * 100)}%
+                                  </span>
+                                )}
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${badgeClass}`}
+                                >
+                                  {pred.status || '-'}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  ))}
+                  )}
+
+                  {/* ML Forecasts: Proyeksi Stok 7 Hari */}
+                  {aiData.mlForecasts && aiData.mlForecasts.length > 0 && (
+                    <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-brand-accent">
+                          Proyeksi Stok 7 Hari (ML Forecast)
+                        </span>
+                      </div>
+                      <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        {aiData.mlForecasts.map((fc, idx) => {
+                          const st = String(fc.predicted_status || '').toLowerCase();
+                          const unitLabel = fc.unit || fc.satuan || 'pcs';
+                          const badgeClass =
+                            st === 'habis'
+                              ? 'bg-red-500/20 text-red-200 border-red-400/30'
+                              : st === 'menipis'
+                              ? 'bg-amber-500/20 text-amber-200 border-amber-400/30'
+                              : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30';
+                          return (
+                            <div
+                              key={fc.id_barang || idx}
+                              className="flex items-center justify-between gap-2 text-xs bg-black/20 rounded-xl px-3 py-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-semibold text-white truncate">
+                                  {fc.nama_barang || fc.id_barang || `Item ${idx + 1}`}
+                                </p>
+                                <p className="text-[10px] text-white/60 tabular-nums">
+                                  Min: {formatForecastStock(fc.batas_minimum, unitLabel)} {unitLabel}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="font-bold text-white tabular-nums">
+                                  {formatForecastStock(fc.predicted_stock, unitLabel)} {unitLabel}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${badgeClass}`}
+                                >
+                                  {fc.predicted_status || '-'}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

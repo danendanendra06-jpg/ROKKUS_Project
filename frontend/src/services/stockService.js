@@ -36,25 +36,31 @@ export const stockService = {
 
     const today = getTodayDateString();
     const todayTrx = transactions.filter(
-      (t) => t.item_id === bread.id && (t.created_at || '').slice(0, 10) === today
+      (t) =>
+        t.item_id === bread.id &&
+        (t.tanggal_transaksi || t.created_at || '').slice(0, 10) === today
     );
 
-    const masukHariIni = todayTrx
-      .filter((t) => t.tipe_transaksi === 'masuk')
-      .reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
+    const masukHariIni = Number(
+      todayTrx
+        .filter((t) => t.tipe_transaksi === 'masuk')
+        .reduce((sum, t) => sum + Number(t.jumlah || 0), 0)
+    );
 
-    const keluarHariIni = todayTrx
-      .filter((t) => t.tipe_transaksi === 'keluar')
-      .reduce((sum, t) => sum + Number(t.jumlah || 0), 0);
+    const keluarHariIni = Number(
+      todayTrx
+        .filter((t) => t.tipe_transaksi === 'keluar')
+        .reduce((sum, t) => sum + Number(t.jumlah || 0), 0)
+    );
 
     return {
       id: bread.id,
       name: bread.nama_barang,
-      stock: bread.stok_terkini,
-      initialStock: bread.stok_awal,
-      masukHariIni,
-      keluarHariIni,
-      minThreshold: bread.batas_minimum,
+      stock: Number(bread.stok_terkini ?? 0),
+      initialStock: Number(bread.stok_awal ?? 0),
+      masukHariIni: Number(masukHariIni ?? 0),
+      keluarHariIni: Number(keluarHariIni ?? 0),
+      minThreshold: Number(bread.batas_minimum ?? 0),
     };
   },
 

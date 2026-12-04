@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { toppingService } from '../services/toppingService';
+import {
+  toppingService,
+  convertUnit,
+  getCompatibleUnits,
+  isCompatibleToppingUnit,
+  isPackageUnit,
+  isWeightUnit,
+} from '../services/toppingService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import StatusBadge from '../components/StatusBadge';
@@ -58,7 +65,7 @@ export default function StokTopping() {
     toppingId: '',
     date: getTodayDateString(),
     qty: '',
-    unit: 'kg',
+    unit: 'gram',
     hargaBeli: '',
   });
   const [purchaseError, setPurchaseError] = useState('');
@@ -174,11 +181,13 @@ export default function StokTopping() {
 
   // Open Catat Pembelian Modal
   const openPurchaseModal = (toppingId = '') => {
+    const targetId = toppingId || toppings[0]?.id || '';
+    const targetTopping = toppings.find((t) => String(t.id) === String(targetId));
     setPurchaseForm({
-      toppingId: toppingId || toppings[0]?.id || '',
+      toppingId: targetId,
       date: getTodayDateString(),
       qty: '',
-      unit: 'kg',
+      unit: targetTopping?.unit || 'gram',
       hargaBeli: '',
     });
     setPurchaseError('');
@@ -197,6 +206,22 @@ export default function StokTopping() {
     const hargaBeli = parseFloat(purchaseForm.hargaBeli);
     if (isNaN(hargaBeli) || hargaBeli < 0) {
       setPurchaseError('Harga pembelian wajib diisi dan tidak boleh negatif');
+      return;
+    }
+
+    const selectedTop = toppings.find(
+      (t) => String(t.id) === String(purchaseForm.toppingId)
+    );
+    if (
+      selectedTop?.unit &&
+      !isCompatibleToppingUnit(purchaseForm.unit, selectedTop.unit)
+    ) {
+      const packageLabel = isPackageUnit(purchaseForm.unit)
+        ? purchaseForm.unit
+        : selectedTop.unit;
+      setPurchaseError(
+        `Item ini dicatat per kemasan (${packageLabel}) sehingga tidak dapat dikonversi otomatis ke kg/gram maupun antar-kemasan. Gunakan satuan '${selectedTop.unit}' untuk mencatat pembelian item ini.`
+      );
       return;
     }
 
@@ -225,7 +250,7 @@ export default function StokTopping() {
       setIsPurchaseModalOpen(false);
       addToast('Pembelian topping berhasil dicatat!', 'success');
     } catch (err) {
-      setPurchaseError('Transaksi gagal disimpan. Silakan coba lagi.');
+      setPurchaseError(err?.message || 'Transaksi gagal disimpan. Silakan coba lagi.');
     } finally {
       setIsSavingPurchase(false);
     }
@@ -539,14 +564,34 @@ export default function StokTopping() {
 
             {/* Pilihan Topping */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Nama Topping
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Nama Topping
+                </label>
+                {(() => {
+                  const selectedTop = toppings.find(
+                    (t) => String(t.id) === String(purchaseForm.toppingId)
+                  );
+                  return selectedTop ? (
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Stok dasar:{' '}
+                      <strong className="text-brand-dark">{selectedTop.unit}</strong>
+                    </span>
+                  ) : null;
+                })()}
+              </div>
               <select
                 value={purchaseForm.toppingId}
-                onChange={(e) =>
-                  setPurchaseForm({ ...purchaseForm, toppingId: e.target.value })
-                }
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const nextTop = toppings.find((t) => String(t.id) === String(nextId));
+                  setPurchaseForm({
+                    ...purchaseForm,
+                    toppingId: nextId,
+                    unit: nextTop?.unit || purchaseForm.unit,
+                  });
+                  if (purchaseError) setPurchaseError('');
+                }}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-medium bg-white"
                 required
               >
@@ -603,12 +648,13 @@ export default function StokTopping() {
                 </label>
                 <select
                   value={purchaseForm.unit}
-                  onChange={(e) =>
-                    setPurchaseForm({ ...purchaseForm, unit: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setPurchaseForm({ ...purchaseForm, unit: e.target.value });
+                    if (purchaseError) setPurchaseError('');
+                  }}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-medium bg-white"
                 >
-                  {TOPPING_UNITS.map((unit) => (
+                  {getCompatibleUnits().map((unit) => (
                     <option key={unit} value={unit}>
                       {unit}
                     </option>
@@ -616,6 +662,71 @@ export default function StokTopping() {
                 </select>
               </div>
             </div>
+
+            {(() => {
+              const selectedTop = toppings.find(
+                (t) => String(t.id) === String(purchaseForm.toppingId)
+              );
+              const baseUnit = selectedTop?.unit;
+              const selectedUnit = purchaseForm.unit;
+              if (!baseUnit) return null;
+
+              const isSameUnit =
+                selectedUnit.toLowerCase() === baseUnit.toLowerCase();
+              const isCompatible = isCompatibleToppingUnit(selectedUnit, baseUnit);
+
+              if (!isCompatible) {
+                const packageLabel = isPackageUnit(selectedUnit)
+                  ? selectedUnit
+                  : baseUnit;
+                return (
+                  <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+                    <span>
+                      Item ini dicatat per kemasan (<strong>{packageLabel}</strong>)
+                      sehingga tidak dapat dikonversi otomatis ke kg/gram maupun
+                      antar-kemasan. Gunakan satuan &apos;<strong>{baseUnit}</strong>
+                      &apos; untuk mencatat pembelian item ini.
+                    </span>
+                  </div>
+                );
+              }
+
+              if (isPackageUnit(baseUnit) && isSameUnit) {
+                return (
+                  <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs">
+                    Item ini dicatat per kemasan (<strong>{baseUnit}</strong>)
+                    sehingga tidak dapat dikonversi otomatis ke kg/gram.
+                  </div>
+                );
+              }
+
+              const qtyNum = parseFloat(purchaseForm.qty);
+              if (
+                isWeightUnit(baseUnit) &&
+                isWeightUnit(selectedUnit) &&
+                !isSameUnit &&
+                Number.isFinite(qtyNum) &&
+                qtyNum > 0
+              ) {
+                try {
+                  const converted = convertUnit(qtyNum, selectedUnit, baseUnit);
+                  return (
+                    <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                      Konversi otomatis:{' '}
+                      <strong>
+                        {qtyNum} {selectedUnit}
+                      </strong>{' '}
+                      = <strong>+{converted} {baseUnit}</strong> ke stok dasar.
+                    </div>
+                  );
+                } catch {
+                  return null;
+                }
+              }
+
+              return null;
+            })()}
 
             {/* Harga Pembelian (Rp) */}
             <div>
@@ -650,16 +761,27 @@ export default function StokTopping() {
               >
                 Batal
               </button>
-              <button
-                type="submit"
-                disabled={isSavingPurchase}
-                className="px-5 py-2 rounded-xl bg-brand-light hover:bg-brand-lightHover text-white text-sm font-bold flex items-center gap-2"
-              >
-                {isSavingPurchase && (
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                )}
-                <span>Simpan Pembelian</span>
-              </button>
+              {(() => {
+                const selectedTop = toppings.find(
+                  (t) => String(t.id) === String(purchaseForm.toppingId)
+                );
+                const isIncompatibleUnit =
+                  Boolean(selectedTop?.unit) &&
+                  !isCompatibleToppingUnit(purchaseForm.unit, selectedTop.unit);
+
+                return (
+                  <button
+                    type="submit"
+                    disabled={isSavingPurchase || isIncompatibleUnit}
+                    className="px-5 py-2 rounded-xl bg-brand-light hover:bg-brand-lightHover disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold flex items-center gap-2"
+                  >
+                    {isSavingPurchase && (
+                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    )}
+                    <span>Simpan Pembelian</span>
+                  </button>
+                );
+              })()}
             </div>
           </form>
         </Modal>
