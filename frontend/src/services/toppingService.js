@@ -1,8 +1,10 @@
 import { USE_MOCK, apiRequest } from './apiClient';
 import { mockStore } from './mockStore';
 import { getTodayDateString } from '../utils/date';
+import { TOPPING_UNITS } from '../config/constants';
 
 const WEIGHT_UNITS = ['gram', 'kg'];
+const PACKAGE_UNITS = ['pack', 'toples'];
 
 const normalizeUnit = (unit) => {
   const u = String(unit || '').trim().toLowerCase();
@@ -12,6 +14,7 @@ const normalizeUnit = (unit) => {
 };
 
 export const isWeightUnit = (unit) => WEIGHT_UNITS.includes(normalizeUnit(unit));
+export const isPackageUnit = (unit) => PACKAGE_UNITS.includes(normalizeUnit(unit));
 
 export const isCompatibleToppingUnit = (purchaseUnit, baseUnit) => {
   const from = normalizeUnit(purchaseUnit);
@@ -21,7 +24,7 @@ export const isCompatibleToppingUnit = (purchaseUnit, baseUnit) => {
   return WEIGHT_UNITS.includes(from) && WEIGHT_UNITS.includes(to);
 };
 
-export const getCompatibleUnits = () => ['gram', 'kg', 'pack', 'toples'];
+export const getCompatibleUnits = () => [...TOPPING_UNITS];
 
 export const convertUnit = (qty, fromUnit, toUnit) => {
   const num = Number(qty);
@@ -44,8 +47,9 @@ export const convertUnit = (qty, fromUnit, toUnit) => {
     return Math.round(num * 1000 * 100) / 100;
   }
 
+  const packageLabel = PACKAGE_UNITS.includes(from) ? from : to;
   throw new Error(
-    `Satuan '${fromUnit}' tidak dapat dikonversi otomatis ke '${toUnit}'. Gunakan satuan yang sesuai dengan stok dasar item.`
+    `Item ini dicatat per kemasan (${packageLabel}) sehingga tidak dapat dikonversi otomatis ke kg/gram maupun antar-kemasan. Gunakan satuan '${toUnit}' untuk mencatat pembelian item ini.`
   );
 };
 
@@ -127,7 +131,14 @@ export const toppingService = {
     return { id: String(id), status };
   },
 
-  async createToppingPurchase({ toppingId, date, qty, unit, hargaBeli, recordedBy }) {
+  async createToppingPurchase({
+    toppingId,
+    date,
+    qty,
+    unit,
+    hargaBeli,
+    recordedBy,
+  }) {
     if (USE_MOCK)
       return mockStore.createToppingPurchase({
         toppingId,
@@ -149,10 +160,11 @@ export const toppingService = {
     const purchaseDate = date || getTodayDateString();
 
     const convertedQty = convertUnit(qty, purchaseUnit, baseUnit);
-    const conversionInfo =
-      normalizeUnit(purchaseUnit) !== normalizeUnit(baseUnit)
-        ? ` (+${convertedQty} ${baseUnit})`
-        : '';
+
+    let catatanDetail = `Pembelian topping ${qty} ${purchaseUnit}`;
+    if (normalizeUnit(purchaseUnit) !== normalizeUnit(baseUnit)) {
+      catatanDetail += ` (+${convertedQty} ${baseUnit})`;
+    }
 
     const res = await apiRequest('/transactions', {
       method: 'POST',
@@ -163,7 +175,7 @@ export const toppingService = {
         harga_beli: parsedHarga,
         satuan_beli: purchaseUnit,
         tanggal: purchaseDate,
-        catatan: `Pembelian topping ${qty} ${purchaseUnit}${conversionInfo} (${purchaseDate})`,
+        catatan: `${catatanDetail} (${purchaseDate})`,
       }),
     });
 

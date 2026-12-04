@@ -25,7 +25,7 @@ export const TOPPING_STATUS = {
   HABIS: 'Habis',
 };
 
-export const TOPPING_UNITS = ['pcs', 'toples', 'pack', 'kg'];
+export const TOPPING_UNITS = ['gram', 'kg', 'pack', 'toples'];
 
 export const DEMO_ACCOUNTS = [
   { username: 'pemilik', role: 'pemilik', name: 'Pemilik ROKKUS', title: 'Pemilik' },
