@@ -87,7 +87,6 @@ const getDashboardData = async (req, res) => {
       FROM stock_transactions t
       JOIN items i ON t.item_id = i.id
       WHERE t.created_at >= NOW() - INTERVAL '7 days'
-        AND LOWER(TRIM(i.kategori)) IN ('bahan_utama', 'topping')
       ORDER BY t.created_at ASC, t.id ASC
     `);
 
@@ -114,70 +113,62 @@ const getDashboardData = async (req, res) => {
       stok_habis: items.filter((i) => i.status_dasar === 'habis').length,
     };
 
-    // Filter hanya item fisik (bahan_utama & topping); kecualikan varian menu bersaldo 0
+    // Filter hanya item fisik (bahan_utama & topping) untuk dikirim ke GenAI / ML
     const PHYSICAL_CATEGORIES = new Set(['bahan_utama', 'topping']);
     const aiRawItems = rawItems.filter((row) =>
       PHYSICAL_CATEGORIES.has(String(row.kategori || '').trim().toLowerCase())
     );
 
-    const mlPayloadItems = aiRawItems.map((row) => {
-      const stokSaatIni = toFiniteNonNegative(row.stok_terkini);
-      const batasMinimum = toFiniteNonNegative(row.batas_minimum);
-      const barangMasuk = toFiniteNonNegative(row.barang_masuk_hari_ini);
-      const barangKeluar = toFiniteNonNegative(row.barang_keluar_hari_ini);
-      const totalMasuk7h = toFiniteNonNegative(row.total_masuk_7h);
-      const totalKeluar7h = toFiniteNonNegative(row.total_keluar_7h);
-      const avgKeluar7h = round2(totalKeluar7h / 7);
+    const buildMlPayloadItems = () =>
+      aiRawItems.map((row) => {
+        const stokSaatIni = toFiniteNonNegative(row.stok_terkini);
+        const batasMinimum = toFiniteNonNegative(row.batas_minimum);
+        const barangMasuk = toFiniteNonNegative(row.barang_masuk_hari_ini);
+        const barangKeluar = toFiniteNonNegative(row.barang_keluar_hari_ini);
+        const totalMasuk7h = toFiniteNonNegative(row.total_masuk_7h);
+        const totalKeluar7h = toFiniteNonNegative(row.total_keluar_7h);
+        const avgKeluar7h = round2(totalKeluar7h / 7);
 
-      let daysOfCover = 0;
-      if (stokSaatIni > 0) {
-        daysOfCover = avgKeluar7h > 0 ? Math.min(30, round2(stokSaatIni / avgKeluar7h)) : 30;
-      }
+        let daysOfCover = 0;
+        if (stokSaatIni > 0) {
+          daysOfCover = avgKeluar7h > 0 ? Math.min(30, round2(stokSaatIni / avgKeluar7h)) : 30;
+        }
 
-      let rasioStok = 0;
-      if (batasMinimum > 0) {
-        rasioStok = round2(stokSaatIni / batasMinimum);
-      } else if (stokSaatIni > 0) {
-        rasioStok = round2(stokSaatIni);
-      }
+        let rasioStok = 0;
+        if (batasMinimum > 0) {
+          rasioStok = round2(stokSaatIni / batasMinimum);
+        } else if (stokSaatIni > 0) {
+          rasioStok = round2(stokSaatIni);
+        }
 
-      return {
-        stok_saat_ini: stokSaatIni,
-        batas_minimum: batasMinimum,
-        barang_masuk: barangMasuk,
-        barang_keluar: barangKeluar,
-        avg_keluar_7h: avgKeluar7h,
-        days_of_cover: daysOfCover,
-        rasio_stok: rasioStok,
-        total_masuk_7h: totalMasuk7h,
-        total_keluar_7h: totalKeluar7h,
-        kategori:
-          String(row.kategori || '').trim().toLowerCase() === 'bahan_utama'
-            ? 'roti_kukus'
-            : row.kategori && String(row.kategori).trim()
-            ? String(row.kategori).trim()
-            : 'roti_kukus',
-        rasa: row.nama_barang && String(row.nama_barang).trim() ? String(row.nama_barang).trim() : 'original',
-      };
-    });
+        const rawCat = row.kategori && String(row.kategori).trim() ? String(row.kategori).trim() : 'roti_kukus';
+        const mappedCat = rawCat.toLowerCase() === 'bahan_utama' ? 'roti_kukus' : rawCat;
+
+        return {
+          stok_saat_ini: stokSaatIni,
+          batas_minimum: batasMinimum,
+          barang_masuk: barangMasuk,
+          barang_keluar: barangKeluar,
+          avg_keluar_7h: avgKeluar7h,
+          days_of_cover: daysOfCover,
+          rasio_stok: rasioStok,
+          total_masuk_7h: totalMasuk7h,
+          total_keluar_7h: totalKeluar7h,
+          kategori: mappedCat,
+          rasa: row.nama_barang && String(row.nama_barang).trim() ? String(row.nama_barang).trim() : 'original',
+        };
+      });
 
     const genAiPayloadItems = aiRawItems.map((row) => {
       const totalMasuk7h = toFiniteNonNegative(row.total_masuk_7h);
       const totalKeluar7h = toFiniteNonNegative(row.total_keluar_7h);
       const avgKeluar7h = round2(totalKeluar7h / 7);
-      const rawCat =
-        row.kategori && String(row.kategori).trim()
-          ? String(row.kategori).trim()
-          : 'umum';
-      // Petakan bahan_utama ke kategori yang dikenali oleh ML integrator
-      const mappedCategory = rawCat === 'bahan_utama' ? 'roti_kukus' : rawCat;
+      const rawCat = row.kategori && String(row.kategori).trim() ? String(row.kategori).trim() : 'umum';
+      const mappedCategory = rawCat.toLowerCase() === 'bahan_utama' ? 'roti_kukus' : rawCat;
 
       return {
         id: row.id !== null && row.id !== undefined ? String(row.id) : null,
-        name:
-          row.nama_barang && String(row.nama_barang).trim()
-            ? String(row.nama_barang).trim()
-            : 'Tanpa Nama',
+        name: row.nama_barang && String(row.nama_barang).trim() ? String(row.nama_barang).trim() : 'Tanpa Nama',
         current_stock: toFiniteNonNegative(row.stok_terkini),
         minimum_stock: toFiniteNonNegative(row.batas_minimum),
         unit: row.satuan && String(row.satuan).trim() ? String(row.satuan).trim() : 'pcs',
@@ -216,10 +207,7 @@ const getDashboardData = async (req, res) => {
     let aiPayload;
 
     if (isCacheValid) {
-      aiPayload = {
-        ...aiResponseCache.data,
-        cached: true,
-      };
+      aiPayload = { ...aiResponseCache.data, cached: true };
     } else {
       let aiClassification = null;
       let aiSummary = null;
@@ -233,150 +221,147 @@ const getDashboardData = async (req, res) => {
       const mlApiUrl = process.env.ML_API_URL;
       const genAiApiUrl = process.env.GENAI_API_URL;
 
-      const mlPromise =
-        mlApiUrl && mlPayloadItems.length > 0
-          ? axios.post(
-            `${mlApiUrl}/ml/predict-status`,
-            { items: mlPayloadItems },
-            { timeout: 25000 }
-          )
-          : Promise.reject(
-            new Error(
-              !mlApiUrl
-                ? 'ML_API_URL belum dikonfigurasi'
-                : 'Belum ada data barang fisik untuk diprediksi'
-            )
-          );
-
-      const genAiPromise =
-        genAiApiUrl && genAiPayloadItems.length > 0
-          ? axios.post(
+      // 1. Jalur Utama Tunggal: Panggil GenAI (yang secara internal juga memanggil ML)
+      if (genAiApiUrl && genAiPayloadItems.length > 0) {
+        try {
+          const genRes = await axios.post(
             `${genAiApiUrl}/api/v1/summary/daily`,
             genAiPayload,
             { timeout: 25000 }
-          )
-          : Promise.reject(
-            new Error(
-              !genAiApiUrl
-                ? 'GENAI_API_URL belum dikonfigurasi'
-                : 'Belum ada data barang fisik untuk diringkas'
-            )
           );
+          genAiAvailable = true;
+          const genData = genRes.data;
+          const summaryData = genData?.data;
 
-      const [mlResult, genAiResult] = await Promise.allSettled([mlPromise, genAiPromise]);
+          const extractedSummary =
+            summaryData?.summary ||
+            genData?.summary ||
+            genData?.ringkasan ||
+            null;
 
-      if (mlResult.status === 'fulfilled') {
-        mlAvailable = true;
-        const mlData = mlResult.value.data;
+          aiSummary = typeof extractedSummary === 'string' ? extractedSummary : null;
+          aiSuggestedActions = Array.isArray(summaryData?.suggested_actions)
+            ? summaryData.suggested_actions
+            : [];
+          aiMlPredictions = Array.isArray(genData?.ml_predictions)
+            ? genData.ml_predictions
+            : Array.isArray(summaryData?.ml_predictions)
+            ? summaryData.ml_predictions
+            : [];
+          aiMlForecasts = Array.isArray(genData?.ml_forecasts)
+            ? genData.ml_forecasts
+            : Array.isArray(summaryData?.ml_forecasts)
+            ? summaryData.ml_forecasts
+            : [];
+          aiGenMeta = summaryData?.meta || null;
 
-        const prediksiTerpetakan = Array.isArray(mlData?.prediksi)
-          ? mlData.prediksi.map((pred, idx) => ({
-            item_id: aiRawItems[idx]?.id ?? null,
-            nama_barang: aiRawItems[idx]?.nama_barang ?? null,
-            status: pred.status,
-            probabilitas: pred.probabilitas,
-            versi_model: pred.versi_model,
-          }))
-          : [];
-
-        aiClassification = {
-          total_items: mlData?.total_items ?? prediksiTerpetakan.length,
-          prediksi: prediksiTerpetakan,
-        };
-      } else if (mlApiUrl && mlPayloadItems.length > 0) {
-        console.error(
-          'Layanan ML tidak dapat diakses:',
-          mlResult.reason?.response?.data || mlResult.reason?.message
-        );
-      }
-
-      if (genAiResult.status === 'fulfilled') {
-        genAiAvailable = true;
-        const genData = genAiResult.value.data;
-        const summaryData = genData?.data;
-
-        const extractedSummary =
-          summaryData?.summary ||
-          genData?.summary ||
-          genData?.ringkasan ||
-          null;
-
-        aiSummary = typeof extractedSummary === 'string' ? extractedSummary : null;
-        aiSuggestedActions = Array.isArray(summaryData?.suggested_actions)
-          ? summaryData.suggested_actions
-          : [];
-        aiMlPredictions = Array.isArray(genData?.ml_predictions)
-          ? genData.ml_predictions
-          : Array.isArray(summaryData?.ml_predictions)
-          ? summaryData.ml_predictions
-          : [];
-        aiMlForecasts = Array.isArray(genData?.ml_forecasts)
-          ? genData.ml_forecasts
-          : Array.isArray(summaryData?.ml_forecasts)
-          ? summaryData.ml_forecasts
-          : [];
-        aiGenMeta = summaryData?.meta || null;
-
-        if (aiSummary) {
-          try {
-            await pool.query(
-              'INSERT INTO ai_summaries (ringkasan, sumber) VALUES ($1, $2)',
-              [aiSummary, 'generative_ai']
-            );
-          } catch (insertErr) {
-            console.error('Gagal menyimpan ringkasan AI ke ai_summaries:', insertErr.message);
-          }
-        }
-      } else if (genAiApiUrl && genAiPayloadItems.length > 0) {
-        console.error(
-          'Layanan GenAI tidak dapat diakses:',
-          genAiResult.reason?.response?.data || genAiResult.reason?.message
-        );
-      }
-
-      if (aiMlPredictions.length === 0 && Array.isArray(aiClassification?.prediksi)) {
-        aiMlPredictions = aiClassification.prediksi.map((p) => ({
-          rasa: p.nama_barang || 'Item',
-          status: p.status,
-          probabilitas: p.probabilitas,
-          versi_model: p.versi_model,
-        }));
-      }
-
-      // Fallback langsung ke endpoint /ml/forecast-stock jika GenAI belum mengembalikan ml_forecasts
-      if (aiMlForecasts.length === 0 && mlApiUrl && aiRawItems.length > 0) {
-        try {
-          const forecastItems = aiRawItems.map((row, idx) => {
-            const feat = mlPayloadItems[idx];
-            return {
-              id_barang: String(row.id),
-              nama_barang: row.nama_barang,
-              batas_minimum: feat.batas_minimum,
-              stok_saat_ini: feat.stok_saat_ini,
-              barang_masuk: feat.barang_masuk,
-              barang_keluar: feat.barang_keluar,
-              avg_keluar_7h: feat.avg_keluar_7h,
-              total_masuk_7h: feat.total_masuk_7h,
-              total_keluar_7h: feat.total_keluar_7h,
-              kategori: feat.kategori,
-              rasa: feat.rasa,
-            };
-          });
-          const fcRes = await axios.post(
-            `${mlApiUrl}/ml/forecast-stock`,
-            { items: forecastItems, horizon_days: 7 },
-            { timeout: 15000 }
-          );
-          if (Array.isArray(fcRes.data?.results)) {
-            aiMlForecasts = fcRes.data.results;
+          if (aiMlPredictions.length > 0 && aiMlForecasts.length > 0) {
             mlAvailable = true;
+            console.log(
+              '[AI] GenAI sehat & mengembalikan ml_predictions + ml_forecasts; pemanggilan langsung ke ML_API_URL dilewati (tanpa duplikasi).'
+            );
           }
-        } catch (fcErr) {
+
+          if (aiSummary) {
+            try {
+              await pool.query(
+                'INSERT INTO ai_summaries (ringkasan, sumber) VALUES ($1, $2)',
+                [aiSummary, 'generative_ai']
+              );
+            } catch (insertErr) {
+              console.error('Gagal menyimpan ringkasan AI ke ai_summaries:', insertErr.message);
+            }
+          }
+        } catch (genErr) {
           console.error(
-            'Fallback ML forecast-stock gagal:',
-            fcErr?.response?.data || fcErr?.message
+            'Layanan GenAI tidak dapat diakses:',
+            genErr?.response?.data || genErr?.message
           );
         }
+      }
+
+      // 2. Fallback Kondisional ke ML_API_URL hanya jika GenAI gagal ATAU ml_predictions/ml_forecasts kosong
+      const needPredictFallback = aiMlPredictions.length === 0;
+      const needForecastFallback = aiMlForecasts.length === 0;
+
+      if ((needPredictFallback || needForecastFallback) && mlApiUrl && aiRawItems.length > 0) {
+        const mlPayloadItems = buildMlPayloadItems();
+
+        if (needPredictFallback) {
+          try {
+            const mlRes = await axios.post(
+              `${mlApiUrl}/ml/predict-status`,
+              { items: mlPayloadItems },
+              { timeout: 15000 }
+            );
+            mlAvailable = true;
+            const mlData = mlRes.data;
+            const prediksiTerpetakan = Array.isArray(mlData?.prediksi)
+              ? mlData.prediksi.map((pred, idx) => ({
+                  item_id: aiRawItems[idx]?.id ?? null,
+                  nama_barang: aiRawItems[idx]?.nama_barang ?? null,
+                  status: pred.status,
+                  probabilitas: pred.probabilitas,
+                  versi_model: pred.versi_model,
+                }))
+              : [];
+
+            aiClassification = {
+              total_items: mlData?.total_items ?? prediksiTerpetakan.length,
+              prediksi: prediksiTerpetakan,
+            };
+            aiMlPredictions = prediksiTerpetakan.map((p) => ({
+              rasa: p.nama_barang || 'Item',
+              status: p.status,
+              probabilitas: p.probabilitas,
+              versi_model: p.versi_model,
+            }));
+          } catch (mlErr) {
+            console.error(
+              'Fallback ML predict-status gagal:',
+              mlErr?.response?.data || mlErr?.message
+            );
+          }
+        }
+
+        if (needForecastFallback) {
+          try {
+            const forecastItems = aiRawItems.map((row, idx) => {
+              const feat = mlPayloadItems[idx];
+              return {
+                id_barang: String(row.id),
+                nama_barang: row.nama_barang,
+                batas_minimum: feat.batas_minimum,
+                stok_saat_ini: feat.stok_saat_ini,
+                barang_masuk: feat.barang_masuk,
+                barang_keluar: feat.barang_keluar,
+                avg_keluar_7h: feat.avg_keluar_7h,
+                total_masuk_7h: feat.total_masuk_7h,
+                total_keluar_7h: feat.total_keluar_7h,
+                kategori: feat.kategori,
+                rasa: feat.rasa,
+              };
+            });
+            const fcRes = await axios.post(
+              `${mlApiUrl}/ml/forecast-stock`,
+              { items: forecastItems, horizon_days: 7 },
+              { timeout: 15000 }
+            );
+            if (Array.isArray(fcRes.data?.results)) {
+              aiMlForecasts = fcRes.data.results;
+              mlAvailable = true;
+            }
+          } catch (fcErr) {
+            console.error(
+              'Fallback ML forecast-stock gagal:',
+              fcErr?.response?.data || fcErr?.message
+            );
+          }
+        }
+      }
+
+      if (aiMlPredictions.length > 0 && aiMlForecasts.length > 0) {
+        mlAvailable = true;
       }
 
       let aiStatus = 'unavailable';
@@ -399,9 +384,9 @@ const getDashboardData = async (req, res) => {
 
       aiPayload = {
         available: genAiAvailable || mlAvailable,
+        cached: false,
         status: aiStatus,
         message: aiMessage,
-        cached: false,
         klasifikasi_status: aiClassification,
         ringkasan_harian: aiSummary,
         saran_aksi: aiSuggestedActions,

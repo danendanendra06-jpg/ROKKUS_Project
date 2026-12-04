@@ -102,8 +102,6 @@ const createStock = async (req, res) => {
     ]);
     invalidateAiCache();
 
-    invalidateAiCache();
-
     return res.status(201).json({
       status: 'success',
       message: 'Barang baru berhasil ditambahkan',
@@ -158,8 +156,6 @@ const updateStock = async (req, res) => {
     }
     invalidateAiCache();
 
-    invalidateAiCache();
-
     return res.status(200).json({
       status: 'success',
       message: 'Data barang berhasil diperbarui',
@@ -190,8 +186,6 @@ const deleteStock = async (req, res) => {
         message: 'Barang tidak ditemukan',
       });
     }
-    invalidateAiCache();
-
     invalidateAiCache();
 
     return res.status(200).json({

@@ -25,6 +25,7 @@ const getAllTransactions = async (req, res) => {
         t.id,
         t.item_id,
         i.nama_barang,
+        i.kategori,
         i.satuan,
         t.tipe_transaksi,
         t.jumlah,
@@ -82,18 +83,20 @@ const createTransaction = async (req, res) => {
     }
 
     const item = itemResult.rows[0];
-    const stokSebelum = item.stok_terkini;
+    const stokSebelum = Number(item.stok_terkini || 0);
+    const jumlahNum = Number(jumlah);
 
-    if (tipe_transaksi === 'keluar' && jumlah > stokSebelum) {
+    if (tipe_transaksi === 'keluar' && jumlahNum > stokSebelum) {
       await client.query('ROLLBACK');
       return res.status(400).json({
         status: 'fail',
-        message: `Stok "${item.nama_barang}" tidak mencukupi. Stok tersedia: ${stokSebelum} ${item.satuan}, diminta keluar: ${jumlah} ${item.satuan}.`,
+        message: `Stok "${item.nama_barang}" tidak mencukupi. Stok tersedia: ${stokSebelum} ${item.satuan}, diminta keluar: ${jumlahNum} ${item.satuan}.`,
       });
     }
 
-    const stokSesudah =
-      tipe_transaksi === 'masuk' ? stokSebelum + jumlah : stokSebelum - jumlah;
+    const stokSesudahRaw =
+      tipe_transaksi === 'masuk' ? stokSebelum + jumlahNum : stokSebelum - jumlahNum;
+    const stokSesudah = Math.round(stokSesudahRaw * 100) / 100;
 
     await client.query(
       'UPDATE items SET stok_terkini = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
@@ -105,11 +108,10 @@ const createTransaction = async (req, res) => {
         (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, catatan)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
-      [item_id, userId, tipe_transaksi, jumlah, stokSebelum, stokSesudah, harga_beli ?? null, catatan]
+      [item_id, userId, tipe_transaksi, jumlahNum, stokSebelum, stokSesudah, harga_beli ?? null, catatan]
     );
 
     await client.query('COMMIT');
-    invalidateAiCache();
     invalidateAiCache();
 
     return res.status(201).json({
