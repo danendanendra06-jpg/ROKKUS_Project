@@ -3,7 +3,6 @@ import { mockStore } from './mockStore';
 import { getTodayDateString } from '../utils/date';
 
 const WEIGHT_UNITS = ['gram', 'kg'];
-const PACKAGE_UNITS = ['pack', 'toples'];
 
 const normalizeUnit = (unit) => {
   const u = String(unit || '').trim().toLowerCase();
@@ -13,33 +12,19 @@ const normalizeUnit = (unit) => {
 };
 
 export const isWeightUnit = (unit) => WEIGHT_UNITS.includes(normalizeUnit(unit));
-export const isPackageUnit = (unit) => PACKAGE_UNITS.includes(normalizeUnit(unit));
-
-export const needsPackContent = (purchaseUnit, baseUnit) =>
-  isWeightUnit(baseUnit) && isPackageUnit(purchaseUnit);
 
 export const isCompatibleToppingUnit = (purchaseUnit, baseUnit) => {
   const from = normalizeUnit(purchaseUnit);
   const to = normalizeUnit(baseUnit);
   if (!from || !to) return true;
   if (from === to) return true;
-  // Item dasar berat mendukung gram, kg, pack, dan toples (dengan isi per kemasan untuk pack/toples)
-  if (WEIGHT_UNITS.includes(to)) {
-    return WEIGHT_UNITS.includes(from) || PACKAGE_UNITS.includes(from);
-  }
-  // Item dasar kemasan (pack/toples) hanya menerima satuan dasarnya sendiri
-  return false;
+  // Hanya konversi antar satuan berat (gram <-> kg) yang diizinkan
+  return WEIGHT_UNITS.includes(from) && WEIGHT_UNITS.includes(to);
 };
 
-export const getCompatibleUnits = (baseUnit) => {
-  const norm = normalizeUnit(baseUnit);
-  if (WEIGHT_UNITS.includes(norm)) {
-    return ['gram', 'kg', 'pack', 'toples'];
-  }
-  return [norm || 'pack'];
-};
+export const getCompatibleUnits = () => ['gram', 'kg', 'pack', 'toples'];
 
-export const convertUnit = (qty, fromUnit, toUnit, packContentGrams = null) => {
+export const convertUnit = (qty, fromUnit, toUnit) => {
   const num = Number(qty);
   if (!Number.isFinite(num) || num <= 0) {
     throw new Error('Jumlah pembelian harus lebih dari 0');
@@ -47,18 +32,6 @@ export const convertUnit = (qty, fromUnit, toUnit, packContentGrams = null) => {
 
   const from = normalizeUnit(fromUnit);
   const to = normalizeUnit(toUnit);
-
-  if (WEIGHT_UNITS.includes(to) && PACKAGE_UNITS.includes(from)) {
-    const content = Number(packContentGrams);
-    if (!Number.isFinite(content) || content <= 0) {
-      throw new Error('Isi per kemasan (gram) wajib diisi dan harus lebih dari 0');
-    }
-    const totalGrams = num * content;
-    if (to === 'kg') {
-      return Math.round((totalGrams / 1000) * 10000) / 10000;
-    }
-    return Math.round(totalGrams * 100) / 100;
-  }
 
   if (!from || !to || from === to) {
     return Math.round(num * 10000) / 10000;
@@ -160,7 +133,6 @@ export const toppingService = {
     date,
     qty,
     unit,
-    packContentGrams,
     hargaBeli,
     recordedBy,
   }) {
@@ -184,15 +156,13 @@ export const toppingService = {
     const purchaseUnit = unit || baseUnit;
     const purchaseDate = date || getTodayDateString();
 
-    // Validasi ketat dan konversi ke satuan dasar item (termasuk pack/toples via packContentGrams)
-    const convertedQty = convertUnit(qty, purchaseUnit, baseUnit, packContentGrams);
+    // Validasi ketat dan konversi kg <-> gram (melempar error jika satuan tidak kompatibel)
+    const convertedQty = convertUnit(qty, purchaseUnit, baseUnit);
 
-    let catatanDetail = `Pembelian topping ${qty} ${purchaseUnit}`;
-    if (needsPackContent(purchaseUnit, baseUnit)) {
-      catatanDetail += ` @ ${packContentGrams} gram (+${convertedQty} ${baseUnit})`;
-    } else if (normalizeUnit(purchaseUnit) !== normalizeUnit(baseUnit)) {
-      catatanDetail += ` (+${convertedQty} ${baseUnit})`;
-    }
+    const conversionInfo =
+      normalizeUnit(purchaseUnit) !== normalizeUnit(baseUnit)
+        ? ` (+${convertedQty} ${baseUnit})`
+        : '';
 
     const res = await apiRequest('/transactions', {
       method: 'POST',
@@ -203,7 +173,7 @@ export const toppingService = {
         harga_beli: parsedHarga,
         satuan_beli: purchaseUnit,
         tanggal: purchaseDate,
-        catatan: `${catatanDetail} (${purchaseDate})`,
+        catatan: `Pembelian topping ${qty} ${purchaseUnit}${conversionInfo} (${purchaseDate})`,
       }),
     });
 

@@ -1,4 +1,14 @@
 const pool = require('../config/db');
+const { invalidateAiCache } = require('./dashboardController');
+
+const normalizeUnit = (unit) => {
+  const u = String(unit || '').trim().toLowerCase();
+  if (u === 'g' || u === 'gr' || u === 'gram') return 'gram';
+  if (u === 'kg' || u === 'kilogram') return 'kg';
+  return u;
+};
+
+const WEIGHT_UNITS = new Set(['gram', 'kg']);
 
 // GET /api/v1/transactions
 const getAllTransactions = async (req, res) => {
@@ -24,12 +34,14 @@ const getAllTransactions = async (req, res) => {
         t.id,
         t.item_id,
         i.nama_barang,
+        i.kategori,
         i.satuan,
         t.tipe_transaksi,
         t.jumlah,
         t.stok_sebelum,
         t.stok_sesudah,
         t.harga_beli,
+        TO_CHAR(COALESCE(t.tanggal_transaksi, t.created_at::date), 'YYYY-MM-DD') AS tanggal_transaksi,
         t.catatan,
         u.nama AS dicatat_oleh,
         t.created_at
@@ -37,7 +49,7 @@ const getAllTransactions = async (req, res) => {
       JOIN items i ON t.item_id = i.id
       LEFT JOIN users u ON t.user_id = u.id
       ${whereClause}
-      ORDER BY t.created_at DESC, t.id DESC
+      ORDER BY COALESCE(t.tanggal_transaksi, t.created_at::date) DESC, t.created_at DESC, t.id DESC
     `;
 
     const result = await pool.query(query, values);
@@ -59,7 +71,7 @@ const getAllTransactions = async (req, res) => {
 
 // POST /api/v1/transactions
 const createTransaction = async (req, res) => {
-  const { item_id, tipe_transaksi, jumlah, harga_beli, catatan } = req.body;
+  const { item_id, tipe_transaksi, jumlah, harga_beli, satuan_beli, tanggal, catatan } = req.body;
   const userId = req.user.id;
 
   const client = await pool.connect();
@@ -68,7 +80,7 @@ const createTransaction = async (req, res) => {
     await client.query('BEGIN');
 
     const itemResult = await client.query(
-      'SELECT id, nama_barang, satuan, stok_terkini, batas_minimum FROM items WHERE id = $1 FOR UPDATE',
+      'SELECT id, nama_barang, kategori, satuan, stok_terkini, batas_minimum FROM items WHERE id = $1 FOR UPDATE',
       [item_id]
     );
 
@@ -81,33 +93,70 @@ const createTransaction = async (req, res) => {
     }
 
     const item = itemResult.rows[0];
-    const stokSebelum = item.stok_terkini;
 
-    if (tipe_transaksi === 'keluar' && jumlah > stokSebelum) {
+    // Validasi ketat konversi satuan: hanya pasangan gram <-> kg yang boleh berbeda dengan satuan dasar item
+    if (satuan_beli && String(satuan_beli).trim()) {
+      const fromUnit = normalizeUnit(satuan_beli);
+      const baseUnit = normalizeUnit(item.satuan);
+      if (fromUnit !== baseUnit) {
+        const bothWeight = WEIGHT_UNITS.has(fromUnit) && WEIGHT_UNITS.has(baseUnit);
+        if (!bothWeight) {
+          await client.query('ROLLBACK');
+          return res.status(400).json({
+            status: 'fail',
+            message: `Satuan '${satuan_beli}' tidak dapat dikonversi otomatis ke '${item.satuan}'. Gunakan satuan yang sesuai dengan stok dasar item.`,
+          });
+        }
+      }
+    }
+
+    const stokSebelum = Number(item.stok_terkini || 0);
+    const jumlahNum = Number(jumlah);
+
+    if (tipe_transaksi === 'keluar' && jumlahNum > stokSebelum) {
       await client.query('ROLLBACK');
       return res.status(400).json({
         status: 'fail',
-        message: `Stok "${item.nama_barang}" tidak mencukupi. Stok tersedia: ${stokSebelum} ${item.satuan}, diminta keluar: ${jumlah} ${item.satuan}.`,
+        message: `Stok "${item.nama_barang}" tidak mencukupi. Stok tersedia: ${stokSebelum} ${item.satuan}, diminta keluar: ${jumlahNum} ${item.satuan}.`,
       });
     }
 
-    const stokSesudah =
-      tipe_transaksi === 'masuk' ? stokSebelum + jumlah : stokSebelum - jumlah;
+    const stokSesudahRaw =
+      tipe_transaksi === 'masuk' ? stokSebelum + jumlahNum : stokSebelum - jumlahNum;
+    const stokSesudah = Math.round(stokSesudahRaw * 100) / 100;
 
     await client.query(
       'UPDATE items SET stok_terkini = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
       [stokSesudah, item_id]
     );
 
+    const tanggalTransaksi =
+      tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(tanggal).trim())
+        ? String(tanggal).trim()
+        : null;
+
+    // Biarkan created_at menggunakan default CURRENT_TIMESTAMP sebagai waktu pencatatan asli sistem,
+    // sementara input tanggal pembelian/transaksi disimpan murni ke kolom tanggal_transaksi
     const trxResult = await client.query(
       `INSERT INTO stock_transactions 
-        (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, catatan)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING *`,
-      [item_id, userId, tipe_transaksi, jumlah, stokSebelum, stokSesudah, harga_beli ?? null, catatan]
+        (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, harga_beli, tanggal_transaksi, catatan)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9)
+       RETURNING *, TO_CHAR(tanggal_transaksi, 'YYYY-MM-DD') AS tanggal_transaksi`,
+      [
+        item_id,
+        userId,
+        tipe_transaksi,
+        jumlahNum,
+        stokSebelum,
+        stokSesudah,
+        harga_beli ?? null,
+        tanggalTransaksi,
+        catatan,
+      ]
     );
 
     await client.query('COMMIT');
+    invalidateAiCache();
 
     return res.status(201).json({
       status: 'success',

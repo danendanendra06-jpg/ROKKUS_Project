@@ -37,7 +37,28 @@ function loadFrontendSeed() {
   return evaluator();
 }
 
+const TOPPING_BASE_UNITS = {
+  'selai lotus biscoff': 'toples',
+  'selai nutella': 'toples',
+  'selai ovomaltine': 'toples',
+  'selai kacang (peanut butter)': 'toples',
+  sosis: 'pack',
+  'smoked beef / daging sapi': 'pack',
+  'keju slice': 'pack',
+  'coklat silverqueen': 'pack',
+  'saus mayones': 'pack',
+  'telur ayam': 'kg',
+  'keju cheddar parut': 'kg',
+  'selai coklat / coklat crunchy': 'gram',
+  'selai srikaya': 'gram',
+  'selai strawberry': 'gram',
+  'selai blueberry': 'gram',
+  'selai tiramisu': 'gram',
+  'selai greentea': 'gram',
+};
+
 const seedFromFrontend = async () => {
+  const shouldReset = process.argv.includes('--reset');
   const client = await pool.connect();
 
   try {
@@ -50,9 +71,12 @@ const seedFromFrontend = async () => {
 
     await client.query('BEGIN');
 
-    // Pastikan kolom penanda tersedia
+    // Pastikan kolom penanda dan status_manual tersedia
     await client.query(
       "ALTER TABLE items ADD COLUMN IF NOT EXISTS penanda VARCHAR(50) DEFAULT ''"
+    );
+    await client.query(
+      "ALTER TABLE items ADD COLUMN IF NOT EXISTS status_manual VARCHAR(30) DEFAULT 'Aman'"
     );
 
     // Ambil ID akun pemilik yang sudah ada di tabel users
@@ -65,12 +89,19 @@ const seedFromFrontend = async () => {
       null;
     const defaultUserId = pemilikUser ? pemilikUser.id : null;
 
-    // Bersihkan data percobaan sebelumnya di items & stock_transactions (akun users tetap aman)
-    await client.query(
-      'TRUNCATE TABLE stock_transactions, items RESTART IDENTITY CASCADE'
+    if (shouldReset) {
+      // Pembersihan terkontrol hanya jika --reset diberikan secara eksplisit (tabel users & ai_summaries tetap aman)
+      await client.query('DELETE FROM stock_transactions');
+      await client.query('DELETE FROM items');
+      console.log('Mode --reset aktif: data stock_transactions dan items dibersihkan sebelum seeding.');
+    }
+
+    const existingItemsRes = await client.query('SELECT id, nama_barang FROM items');
+    const existingByName = new Map(
+      existingItemsRes.rows.map((r) => [String(r.nama_barang).trim().toLowerCase(), r.id])
     );
 
-    // 1. Masukkan Stok Utama Roti Hijau Pandan
+    // 1. Masukkan Stok Utama Roti Hijau Pandan (jika belum ada)
     const breadStock = Math.max(0, Math.round(Number(initialBreadStock?.stock ?? 45)));
     const breadInitial = Math.max(
       0,
@@ -79,119 +110,147 @@ const seedFromFrontend = async () => {
     const breadMin = Math.max(0, Math.round(Number(initialBreadStock?.minThreshold ?? 20)));
     const breadName = initialBreadStock?.name || 'Stok Roti Hijau Pandan';
 
-    const breadRes = await client.query(
-      `INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum)
-       VALUES ($1, 'bahan_utama', 'pcs', $2, $3, $4)
-       RETURNING id`,
-      [breadName, breadInitial, breadStock, breadMin]
-    );
-    const breadItemId = breadRes.rows[0].id;
+    let breadItemId = existingByName.get(breadName.trim().toLowerCase());
+    let insertedItemsCount = 0;
+    if (!breadItemId) {
+      const breadRes = await client.query(
+        `INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum)
+         VALUES ($1, 'bahan_utama', 'pcs', $2, $3, $4)
+         RETURNING id`,
+        [breadName, breadInitial, breadStock, breadMin]
+      );
+      breadItemId = breadRes.rows[0].id;
+      existingByName.set(breadName.trim().toLowerCase(), breadItemId);
+      insertedItemsCount++;
+    }
 
-    // 2. Masukkan Seluruh Daftar Menu Gerai (Roti Manis & Roti Asin)
+    // 2. Masukkan Seluruh Daftar Menu Gerai (Roti Manis & Roti Asin) jika belum ada
     const filteredMenus = initialMenuItems.filter(
       (menu) => menu.category !== 'Tambahan'
     );
     for (const menu of filteredMenus) {
-      await client.query(
+      const key = String(menu.name || '').trim().toLowerCase();
+      if (!key || existingByName.has(key)) continue;
+      const res = await client.query(
         `INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, penanda)
-         VALUES ($1, $2, 'pcs', 0, 0, 0, $3)`,
+         VALUES ($1, $2, 'pcs', 0, 0, 0, $3)
+         RETURNING id`,
         [menu.name, menu.category || 'Roti Manis', menu.tag || '']
       );
+      existingByName.set(key, res.rows[0].id);
+      insertedItemsCount++;
     }
-    await client.query("DELETE FROM items WHERE kategori = 'Tambahan'");
 
-    // 3. Masukkan Seluruh Stok Topping beserta Riwayat Pembeliannya
+    // 3. Masukkan Seluruh Stok Topping (jika belum ada)
+    const trxCountRes = await client.query('SELECT COUNT(*)::int AS total FROM stock_transactions');
+    const hasExistingTransactions = trxCountRes.rows[0].total > 0;
+
     let totalToppingPurchases = 0;
     for (const top of initialToppings) {
       const statusLower = (top.status || '').toLowerCase();
       const minThreshold = 2;
       let currentStock = 5;
+      let statusManual = 'Aman';
 
       if (statusLower.includes('habis') && !statusLower.includes('hampir')) {
         currentStock = 0;
+        statusManual = 'Habis';
       } else if (statusLower.includes('hampir') || statusLower.includes('menipis')) {
         currentStock = minThreshold;
+        statusManual = 'Hampir Habis';
       }
 
-      const topRes = await client.query(
-        `INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum)
-         VALUES ($1, 'topping', $2, $3, $3, $4)
-         RETURNING id`,
-        [top.name, top.unit || 'kg', currentStock, minThreshold]
-      );
-      const toppingItemId = topRes.rows[0].id;
+      const key = String(top.name || '').trim().toLowerCase();
+      const normalizedUnit =
+        TOPPING_BASE_UNITS[key] ||
+        (['gram', 'kg', 'pack', 'toples'].includes(
+          String(top.unit || '').trim().toLowerCase()
+        )
+          ? String(top.unit).trim().toLowerCase()
+          : 'pack');
 
-      if (Array.isArray(top.purchases)) {
+      let toppingItemId = existingByName.get(key);
+      if (!toppingItemId) {
+        const topRes = await client.query(
+          `INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, status_manual)
+           VALUES ($1, 'topping', $2, $3, $3, $4, $5)
+           RETURNING id`,
+          [top.name, normalizedUnit, currentStock, minThreshold, statusManual]
+        );
+        toppingItemId = topRes.rows[0].id;
+        existingByName.set(key, toppingItemId);
+        insertedItemsCount++;
+      }
+
+      if (!hasExistingTransactions && Array.isArray(top.purchases)) {
         for (const p of top.purchases) {
           const qty = Math.max(1, Math.round(Number(p.qty || 1)));
-          const createdAt = p.date
-            ? `${p.date} 09:00:00`
-            : new Date().toISOString();
-          const catatan = `Pembelian topping ${p.qty} ${p.unit || top.unit || 'pcs'}`;
+          const trxDate = p.date || new Date().toISOString().slice(0, 10);
+          const catatan = `Pembelian topping ${p.qty} ${p.unit || normalizedUnit}`;
 
           await client.query(
             `INSERT INTO stock_transactions
-              (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, catatan, created_at)
-             VALUES ($1, $2, 'masuk', $3, 0, $4, $5, $6)`,
-            [toppingItemId, defaultUserId, qty, currentStock, catatan, createdAt]
+              (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, tanggal_transaksi, catatan)
+             VALUES ($1, $2, 'masuk', $3, 0, $4, $5::date, $6)`,
+            [toppingItemId, defaultUserId, qty, currentStock, trxDate, catatan]
           );
           totalToppingPurchases++;
         }
       }
     }
 
-    // 4. Masukkan Seluruh Riwayat Transaksi Roti (urut dari terlama ke terbaru)
-    const orderedTrx = [...initialTransactions].reverse();
-    for (const trx of orderedTrx) {
-      const tipe = trx.type === 'masuk' ? 'masuk' : 'keluar';
-      const jumlah = Math.max(1, Math.round(Number(trx.totalQty || 1)));
-      const stokSesudah = Math.max(0, Math.round(Number(trx.stockAfter ?? breadStock)));
-      const stokSebelum =
-        tipe === 'masuk'
-          ? Math.max(0, stokSesudah - jumlah)
-          : stokSesudah + jumlah;
+    // 4. Masukkan Riwayat Transaksi Roti hanya jika stock_transactions masih kosong (atau --reset)
+    let insertedBreadTrx = 0;
+    if (!hasExistingTransactions) {
+      const orderedTrx = [...initialTransactions].reverse();
+      for (const trx of orderedTrx) {
+        const tipe = trx.type === 'masuk' ? 'masuk' : 'keluar';
+        const jumlah = Math.max(1, Math.round(Number(trx.totalQty || 1)));
+        const stokSesudah = Math.max(0, Math.round(Number(trx.stockAfter ?? breadStock)));
+        const stokSebelum =
+          tipe === 'masuk'
+            ? Math.max(0, stokSesudah - jumlah)
+            : stokSesudah + jumlah;
 
-      const catatanParts = [trx.details];
-      if (trx.cookingMethod && trx.cookingMethod !== '-') {
-        catatanParts.push(`[${trx.cookingMethod}]`);
-      }
-      if (trx.note) {
-        catatanParts.push(`- ${trx.note}`);
-      }
-      const catatan = catatanParts.filter(Boolean).join(' ');
+        const catatanParts = [trx.details];
+        if (trx.cookingMethod && trx.cookingMethod !== '-') {
+          catatanParts.push(`[${trx.cookingMethod}]`);
+        }
+        if (trx.note) {
+          catatanParts.push(`- ${trx.note}`);
+        }
+        const catatan = catatanParts.filter(Boolean).join(' ');
+        const trxDate = trx.date || (trx.datetime ? trx.datetime.slice(0, 10) : new Date().toISOString().slice(0, 10));
 
-      let createdAt = new Date().toISOString();
-      if (trx.datetime) {
-        createdAt = trx.datetime.length === 16 ? `${trx.datetime}:00` : trx.datetime;
-      } else if (trx.date) {
-        createdAt = `${trx.date} 12:00:00`;
+        await client.query(
+          `INSERT INTO stock_transactions
+            (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, tanggal_transaksi, catatan)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::date, $8)`,
+          [
+            breadItemId,
+            defaultUserId,
+            tipe,
+            jumlah,
+            stokSebelum,
+            stokSesudah,
+            trxDate,
+            catatan,
+          ]
+        );
+        insertedBreadTrx++;
       }
-
-      await client.query(
-        `INSERT INTO stock_transactions
-          (item_id, user_id, tipe_transaksi, jumlah, stok_sebelum, stok_sesudah, catatan, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [
-          breadItemId,
-          defaultUserId,
-          tipe,
-          jumlah,
-          stokSebelum,
-          stokSesudah,
-          catatan,
-          createdAt,
-        ]
+    } else {
+      console.log(
+        `Tabel stock_transactions sudah berisi ${trxCountRes.rows[0].total} baris; transaksi existing dipertahankan (gunakan --reset untuk mengulang).`
       );
     }
 
     await client.query('COMMIT');
 
-    console.log('Migrasi data dummy frontend ke PostgreSQL berhasil:');
-    console.log(`- Stok utama           : ${breadName} (${breadStock} pcs)`);
-    console.log(`- Varian menu gerai    : ${initialMenuItems.length} item`);
-    console.log(`- Item stok topping    : ${initialToppings.length} item`);
+    console.log('Seeding data frontend ke PostgreSQL selesai (aman & idempoten):');
+    console.log(`- Item baru ditambahkan : ${insertedItemsCount}`);
     console.log(
-      `- Riwayat transaksi    : ${orderedTrx.length} transaksi roti + ${totalToppingPurchases} pembelian topping`
+      `- Transaksi ditambahkan : ${insertedBreadTrx} transaksi roti + ${totalToppingPurchases} pembelian topping`
     );
   } catch (error) {
     await client.query('ROLLBACK');

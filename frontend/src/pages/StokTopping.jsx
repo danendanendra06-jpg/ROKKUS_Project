@@ -5,7 +5,6 @@ import {
   getCompatibleUnits,
   isCompatibleToppingUnit,
   isWeightUnit,
-  needsPackContent,
 } from '../services/toppingService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
@@ -66,7 +65,6 @@ export default function StokTopping() {
     date: getTodayDateString(),
     qty: '',
     unit: 'gram',
-    packContentGrams: '',
     hargaBeli: '',
   });
   const [purchaseError, setPurchaseError] = useState('');
@@ -189,7 +187,6 @@ export default function StokTopping() {
       date: getTodayDateString(),
       qty: '',
       unit: targetTopping?.unit || 'gram',
-      packContentGrams: '',
       hargaBeli: '',
     });
     setPurchaseError('');
@@ -224,16 +221,6 @@ export default function StokTopping() {
       return;
     }
 
-    const requirePackContent = needsPackContent(purchaseForm.unit, selectedTop?.unit);
-    let packContentGrams = null;
-    if (requirePackContent) {
-      packContentGrams = parseFloat(purchaseForm.packContentGrams);
-      if (isNaN(packContentGrams) || packContentGrams <= 0) {
-        setPurchaseError('Isi per kemasan (gram) wajib diisi dan harus lebih dari 0');
-        return;
-      }
-    }
-
     const currentManualStatuses = new Map(
       toppings.map((t) => [t.id, formatManualStatus(t.status)])
     );
@@ -245,7 +232,6 @@ export default function StokTopping() {
         date: purchaseForm.date,
         qty,
         unit: purchaseForm.unit,
-        packContentGrams,
         hargaBeli,
         recordedBy: user?.name || 'Pemilik ROKKUS',
       });
@@ -599,7 +585,6 @@ export default function StokTopping() {
                     ...purchaseForm,
                     toppingId: nextId,
                     unit: nextTop?.unit || purchaseForm.unit,
-                    packContentGrams: '',
                   });
                   if (purchaseError) setPurchaseError('');
                 }}
@@ -665,18 +650,11 @@ export default function StokTopping() {
                   }}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-medium bg-white"
                 >
-                  {(() => {
-                    const selectedTop = toppings.find(
-                      (t) => String(t.id) === String(purchaseForm.toppingId)
-                    );
-                    return getCompatibleUnits(selectedTop?.unit || purchaseForm.unit).map(
-                      (unit) => (
-                        <option key={unit} value={unit}>
-                          {unit}
-                        </option>
-                      )
-                    );
-                  })()}
+                  {getCompatibleUnits().map((unit) => (
+                    <option key={unit} value={unit}>
+                      {unit}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -687,74 +665,68 @@ export default function StokTopping() {
               );
               if (!selectedTop?.unit) return null;
 
-              if (!isWeightUnit(selectedTop.unit)) {
+              const baseUnit = selectedTop.unit;
+              const selectedUnit = purchaseForm.unit;
+              const isCompatible = isCompatibleToppingUnit(selectedUnit, baseUnit);
+
+              // Kasus C: Satuan tidak kompatibel (melibatkan pack/toples dengan satuan berbeda)
+              if (!isCompatible) {
+                return (
+                  <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+                    <span>
+                      {!isWeightUnit(baseUnit) ? (
+                        <>
+                          Item ini dicatat per kemasan (<strong>{baseUnit}</strong>) sehingga
+                          tidak dapat dikonversi otomatis ke kg/gram maupun antar-kemasan.
+                          Gunakan satuan <strong>&apos;{baseUnit}&apos;</strong> untuk mencatat
+                          pembelian item ini.
+                        </>
+                      ) : (
+                        <>
+                          Item ini bersatuan dasar berat (<strong>{baseUnit}</strong>) sehingga
+                          tidak dapat dikonversi otomatis dari kemasan{' '}
+                          <strong>&apos;{selectedUnit}&apos;</strong>. Gunakan satuan{' '}
+                          <strong>&apos;gram&apos;</strong> atau <strong>&apos;kg&apos;</strong>{' '}
+                          untuk mencatat pembelian item ini.
+                        </>
+                      )}
+                    </span>
+                  </div>
+                );
+              }
+
+              // Kasus B: Satuan kemasan sesuai stok dasar (pack/toples)
+              if (!isWeightUnit(baseUnit)) {
                 return (
                   <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs">
-                    Item ini dicatat per kemasan (<strong>{selectedTop.unit}</strong>)
+                    Item ini dicatat per kemasan (<strong>{baseUnit}</strong>)
                     sehingga tidak dapat dikonversi otomatis ke kg/gram.
                   </div>
                 );
               }
 
-              const requirePack = needsPackContent(purchaseForm.unit, selectedTop.unit);
+              // Kasus A: Konversi berat otomatis (gram <-> kg)
               const qtyNum = parseFloat(purchaseForm.qty);
-              const packNum = parseFloat(purchaseForm.packContentGrams);
-
-              return (
-                <>
-                  {requirePack && (
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Isi per Kemasan (gram) <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        min="1"
-                        value={purchaseForm.packContentGrams}
-                        onChange={(e) => {
-                          setPurchaseForm({
-                            ...purchaseForm,
-                            packContentGrams: e.target.value,
-                          });
-                          if (purchaseError) setPurchaseError('');
-                        }}
-                        placeholder="Contoh: 350 atau 500"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-bold tabular-nums"
-                        required
-                      />
+              if (
+                selectedUnit &&
+                baseUnit.toLowerCase() !== selectedUnit.toLowerCase() &&
+                Number.isFinite(qtyNum) &&
+                qtyNum > 0
+              ) {
+                try {
+                  const converted = convertUnit(qtyNum, selectedUnit, baseUnit);
+                  return (
+                    <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                      Konversi otomatis: <strong>{qtyNum} {selectedUnit}</strong> ={' '}
+                      <strong>+{converted} {baseUnit}</strong> ke stok dasar.
                     </div>
-                  )}
-
-                  {purchaseForm.unit &&
-                    selectedTop.unit.toLowerCase() !== purchaseForm.unit.toLowerCase() &&
-                    Number.isFinite(qtyNum) &&
-                    qtyNum > 0 &&
-                    (!requirePack || (Number.isFinite(packNum) && packNum > 0)) &&
-                    (() => {
-                      try {
-                        const converted = convertUnit(
-                          qtyNum,
-                          purchaseForm.unit,
-                          selectedTop.unit,
-                          requirePack ? packNum : null
-                        );
-                        return (
-                          <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
-                            Konversi otomatis:{' '}
-                            <strong>
-                              {qtyNum} {purchaseForm.unit}
-                              {requirePack ? ` @ ${packNum} gram` : ''}
-                            </strong>{' '}
-                            = <strong>+{converted} {selectedTop.unit}</strong> ke stok dasar.
-                          </div>
-                        );
-                      } catch {
-                        return null;
-                      }
-                    })()}
-                </>
-              );
+                  );
+                } catch {
+                  return null;
+                }
+              }
+              return null;
             })()}
 
             {/* Harga Pembelian (Rp) */}
@@ -792,8 +764,19 @@ export default function StokTopping() {
               </button>
               <button
                 type="submit"
-                disabled={isSavingPurchase}
-                className="px-5 py-2 rounded-xl bg-brand-light hover:bg-brand-lightHover text-white text-sm font-bold flex items-center gap-2"
+                disabled={
+                  isSavingPurchase ||
+                  (() => {
+                    const selectedTop = toppings.find(
+                      (t) => String(t.id) === String(purchaseForm.toppingId)
+                    );
+                    return Boolean(
+                      selectedTop?.unit &&
+                        !isCompatibleToppingUnit(purchaseForm.unit, selectedTop.unit)
+                    );
+                  })()
+                }
+                className="px-5 py-2 rounded-xl bg-brand-light hover:bg-brand-lightHover disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold flex items-center gap-2"
               >
                 {isSavingPurchase && (
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
