@@ -89,17 +89,14 @@ export default function RiwayatTransaksi() {
     }
   }, [activeTab]);
 
-  // Summary Metrics (hanya transaksi roti / pcs agar pembelian topping tidak ikut terjumlahkan)
+  // Summary Metrics
   const summaryMetrics = useMemo(() => {
-    const isBreadTrx = (t) =>
-      !t.isToppingPurchase && String(t.unit || 'pcs').toLowerCase() === 'pcs';
-
     const totalMasuk = transactions
-      .filter((t) => t.type === 'masuk' && isBreadTrx(t))
-      .reduce((sum, t) => sum + Number(t.totalQty ?? 0), 0);
+      .filter((t) => t.type === 'masuk')
+      .reduce((sum, t) => sum + (t.totalQty || 0), 0);
     const totalKeluar = transactions
-      .filter((t) => t.type === 'keluar' && isBreadTrx(t))
-      .reduce((sum, t) => sum + Number(t.totalQty ?? 0), 0);
+      .filter((t) => t.type === 'keluar')
+      .reduce((sum, t) => sum + (t.totalQty || 0), 0);
 
     return {
       totalMasuk,
@@ -375,7 +372,7 @@ export default function RiwayatTransaksi() {
                           )}
                         </td>
 
-                        {/* Jumlah Transaksi */}
+                        {/* Total Roti */}
                         <td className="py-3.5 px-4 text-right font-black tabular-nums whitespace-nowrap">
                           <span
                             className={
@@ -384,12 +381,8 @@ export default function RiwayatTransaksi() {
                                 : 'text-slate-900'
                             }
                           >
-                            {trx.type === 'masuk'
-                              ? `+${Number(trx.totalQty ?? 0)}`
-                              : `-${Number(trx.totalQty ?? 0)}`}{' '}
-                            <span className="text-xs font-normal text-slate-500">
-                              {trx.unit || 'pcs'}
-                            </span>
+                            {trx.type === 'masuk' ? `+${trx.totalQty}` : `-${trx.totalQty}`}{' '}
+                            <span className="text-xs font-normal text-slate-500">pcs</span>
                           </span>
                         </td>
 
@@ -418,16 +411,8 @@ export default function RiwayatTransaksi() {
 
                         {/* Stok Setelah Transaksi */}
                         <td className="py-3.5 px-4 text-right font-bold text-brand-dark tabular-nums whitespace-nowrap">
-                          {trx.stockAfter !== null && trx.stockAfter !== undefined ? (
-                            <>
-                              {Number(trx.stockAfter)}{' '}
-                              <span className="text-xs font-normal text-slate-500">
-                                {trx.unit || 'pcs'}
-                              </span>
-                            </>
-                          ) : (
-                            '-'
-                          )}
+                          {trx.stockAfter ?? '-'}{' '}
+                          <span className="text-xs font-normal text-slate-500">pcs</span>
                         </td>
 
                         {/* Dicatat Oleh */}
@@ -536,7 +521,7 @@ export default function RiwayatTransaksi() {
                           {purchase.toppingName}
                         </td>
                         <td className="py-3.5 px-4 text-right font-black text-slate-900 tabular-nums">
-                          {Number(purchase.qty ?? 0)}
+                          {purchase.qty}
                         </td>
                         <td className="py-3.5 px-4 text-slate-600">
                           <span className="inline-block px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">

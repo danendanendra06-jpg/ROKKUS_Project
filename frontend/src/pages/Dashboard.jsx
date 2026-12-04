@@ -16,9 +16,6 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  RefreshCw,
-  Activity,
-  CalendarClock,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -29,20 +26,6 @@ import {
   Tooltip,
   Cell,
 } from 'recharts';
-
-const RECOMMENDATION_BADGE_STYLES = {
-  urgent: 'bg-red-500/20 text-red-200 border border-red-400/40',
-  warning: 'bg-amber-500/20 text-amber-200 border border-amber-400/40',
-  safe: 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40',
-  info: 'bg-white/10 text-brand-cream border border-white/20',
-};
-
-const ML_STATUS_BADGE_STYLES = {
-  urgent: 'bg-red-50 text-red-700 border border-red-200',
-  warning: 'bg-amber-50 text-amber-800 border border-amber-200',
-  safe: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-  info: 'bg-slate-100 text-slate-700 border border-slate-200',
-};
 
 export default function Dashboard() {
   const [summaryData, setSummaryData] = useState(null);
@@ -75,13 +58,11 @@ export default function Dashboard() {
   };
 
   // Load AI Summary Independently
-  const loadAiSummary = async (forceRefresh = false) => {
+  const loadAiSummary = async (shouldFail) => {
     try {
       setLoadingAi(true);
       setAiError(null);
-      const data = simulateAiFail
-        ? await dashboardService.getAiSummary(forceRefresh, { simulateFail: true })
-        : await dashboardService.getAiSummary(forceRefresh);
+      const data = await dashboardService.getAiSummary(shouldFail);
       setAiData(data);
     } catch (err) {
       setAiError(
@@ -97,7 +78,7 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    loadAiSummary(false);
+    loadAiSummary(simulateAiFail);
   }, [simulateAiFail]);
 
   if (loadingSummary) {
@@ -118,14 +99,9 @@ export default function Dashboard() {
     return <ErrorState message={summaryError} onRetry={loadSummary} />;
   }
 
-  const currentStock = Number(summaryData?.stock ?? 0);
-  const masukHariIni = Number(summaryData?.masukHariIni ?? 0);
-  const keluarHariIni = Number(summaryData?.keluarHariIni ?? 0);
+  const currentStock = summaryData?.stock ?? 0;
   const status = getBreadStockStatus(currentStock, LOW_STOCK_THRESHOLD);
   const chartData = summaryData?.topSales || [];
-  const mlPredictions = aiData?.mlPredictions || [];
-  const mlForecasts = aiData?.mlForecasts || [];
-  const recommendations = aiData?.recommendations || [];
 
   return (
     <div className="space-y-6 pb-12">
@@ -193,7 +169,7 @@ export default function Dashboard() {
           <div>
             <div className="flex items-baseline gap-2">
               <span className="text-4xl sm:text-5xl font-black text-emerald-700 tabular-nums">
-                +{masukHariIni}
+                +{summaryData?.masukHariIni ?? 0}
               </span>
               <span className="text-sm font-bold text-slate-500">pcs</span>
             </div>
@@ -216,7 +192,7 @@ export default function Dashboard() {
           <div>
             <div className="flex items-baseline gap-2">
               <span className="text-4xl sm:text-5xl font-black text-amber-700 tabular-nums">
-                -{keluarHariIni}
+                -{summaryData?.keluarHariIni ?? 0}
               </span>
               <span className="text-sm font-bold text-slate-500">pcs</span>
             </div>
@@ -245,16 +221,6 @@ export default function Dashboard() {
                 </span>
               </h3>
             </div>
-
-            <button
-              type="button"
-              onClick={() => loadAiSummary(true)}
-              disabled={loadingAi}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-60 disabled:cursor-not-allowed border border-white/15 text-xs font-bold text-white transition-all active:scale-95"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingAi ? 'animate-spin' : ''}`} />
-              <span>{loadingAi ? 'Memperbarui...' : 'Perbarui Analisis AI'}</span>
-            </button>
           </div>
 
           {/* AI Loading State: Dedicated Skeleton */}
@@ -279,175 +245,32 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* AI Success State: Insights text & clean recommendations */}
+          {/* AI Success State: Insights text & recommendations */}
           {!loadingAi && !aiError && aiData && (
-            <div className="space-y-4 pt-1">
-              {aiData.summary && (
-                <p className="text-sm text-brand-cream/95 leading-relaxed font-normal whitespace-pre-line">
-                  {aiData.summary}
-                </p>
-              )}
-
-              {recommendations.length > 0 && (
-                <div className="pt-3 border-t border-white/10 space-y-2.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-brand-accent block">
-                    Rekomendasi Operasional
+            <div className="space-y-3 pt-1">
+              <p className="text-sm text-brand-cream/90 leading-relaxed font-normal">
+                {aiData.summary}
+              </p>
+              {aiData.recommendations && (
+                <div className="pt-2 border-t border-white/10 space-y-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brand-accent">
+                    Rekomendasi Operasional:
                   </span>
-                  <div className="space-y-2">
-                    {recommendations.map((rec, i) => {
-                      const item =
-                        typeof rec === 'string'
-                          ? { badge: 'Saran Operasional', tone: 'info', text: rec }
-                          : rec;
-                      const badgeClass =
-                        RECOMMENDATION_BADGE_STYLES[item.tone] ||
-                        RECOMMENDATION_BADGE_STYLES.info;
-
-                      return (
-                        <div
-                          key={i}
-                          className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-2xl bg-white/5 border border-white/10"
-                        >
-                          <span
-                            className={`inline-flex items-center self-start shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}`}
-                          >
-                            {item.badge}
-                          </span>
-                          <span className="text-xs sm:text-sm text-white/90 leading-relaxed flex items-start gap-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-brand-light shrink-0 mt-0.5 hidden sm:inline" />
-                            <span>{item.text}</span>
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {aiData.recommendations.map((rec, i) => (
+                    <div
+                      key={i}
+                      className="flex items-start gap-2 text-xs text-white/80"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-brand-light shrink-0 mt-0.5" />
+                      <span>{rec}</span>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
           )}
         </div>
       </div>
-
-      {/* 2B. Kartu Prediksi Status Stok (ML) & Proyeksi Stok 7 Hari (ML Forecast) */}
-      {!loadingAi && !aiError && (mlPredictions.length > 0 || mlForecasts.length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Card: Prediksi Status Stok (ML) */}
-          {mlPredictions.length > 0 && (
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-800">
-                    Prediksi Status Stok (ML)
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Klasifikasi risiko ketersediaan bahan baku berdasarkan pola pemakaian
-                  </p>
-                </div>
-                <div className="w-9 h-9 rounded-xl bg-brand-cream text-brand-dark flex items-center justify-center shrink-0">
-                  <Activity className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
-                {mlPredictions.map((pred) => {
-                  const statusClass =
-                    ML_STATUS_BADGE_STYLES[pred.statusTone] ||
-                    ML_STATUS_BADGE_STYLES.info;
-                  return (
-                    <div
-                      key={pred.id}
-                      className="py-2.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-slate-800 truncate">
-                          {pred.name}
-                        </p>
-                        {pred.currentStock != null && (
-                          <p className="text-xs text-slate-500 tabular-nums">
-                            Stok saat ini: <span className="font-semibold text-slate-700">{pred.currentStock} {pred.unit}</span>
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {pred.confidence != null && (
-                          <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
-                            {pred.confidence}%
-                          </span>
-                        )}
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${statusClass}`}
-                        >
-                          {pred.statusLabel}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Card: Proyeksi Stok 7 Hari (ML Forecast) */}
-          {mlForecasts.length > 0 && (
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-800">
-                    Proyeksi Stok 7 Hari (ML Forecast)
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Estimasi sisa stok bahan baku dalam 7 hari ke depan
-                  </p>
-                </div>
-                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                  <CalendarClock className="w-5 h-5" />
-                </div>
-              </div>
-
-              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
-                {mlForecasts.map((fc) => {
-                  const isLowProjection = fc.projectedStock <= 0;
-                  return (
-                    <div
-                      key={fc.id}
-                      className="py-2.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-slate-800 truncate">
-                          {fc.name}
-                        </p>
-                        <p className="text-xs text-slate-500 tabular-nums">
-                          Saat ini: <span className="font-semibold text-slate-700">{fc.currentStock} {fc.unit}</span>
-                          {fc.daysUntilEmpty != null && (
-                            <span className="ml-2 text-amber-700 font-semibold">
-                              · Estimasi habis {fc.daysUntilEmpty} hari
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span
-                          className={`text-sm font-black tabular-nums ${
-                            isLowProjection ? 'text-red-600' : 'text-brand-dark'
-                          }`}
-                        >
-                          {fc.projectedStock}{' '}
-                          <span className="text-xs font-semibold text-slate-500">
-                            {fc.unit}
-                          </span>
-                        </span>
-                        <span className="block text-[10px] font-semibold text-slate-400">
-                          Proyeksi 7 hari
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* 3. Horizontal Bar Chart: Penjualan per Menu Hari Ini */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-4">
@@ -582,12 +405,8 @@ export default function Dashboard() {
                             : 'text-slate-900'
                         }
                       >
-                        {trx.type === 'masuk'
-                          ? `+${Number(trx.totalQty ?? 0)}`
-                          : `-${Number(trx.totalQty ?? 0)}`}{' '}
-                        <span className="text-[10px] font-normal text-slate-500">
-                          {trx.unit || 'pcs'}
-                        </span>
+                        {trx.type === 'masuk' ? `+${trx.totalQty}` : `-${trx.totalQty}`}{' '}
+                        <span className="text-[10px] font-normal text-slate-500">pcs</span>
                       </span>
                     </td>
                     <td className="py-3 px-4 text-slate-700 text-xs max-w-xs truncate">

@@ -8,31 +8,16 @@ const formatTrxRow = (t) => {
   const dd = String(iso.getDate()).padStart(2, '0');
   const hh = String(iso.getHours()).padStart(2, '0');
   const min = String(iso.getMinutes()).padStart(2, '0');
-  const trxDate = t.tanggal_transaksi
-    ? String(t.tanggal_transaksi).slice(0, 10)
-    : `${yyyy}-${mm}-${dd}`;
 
   return {
     id: t.id,
-    datetime: `${trxDate} ${hh}:${min}`,
-    date: trxDate,
+    datetime: `${yyyy}-${mm}-${dd} ${hh}:${min}`,
+    date: `${yyyy}-${mm}-${dd}`,
     type: t.tipe_transaksi,
-    unit: t.satuan || 'pcs',
-    category: t.kategori || '',
-    isToppingPurchase:
-      String(t.kategori || '').toLowerCase() === 'topping' ||
-      String(t.catatan || '').toLowerCase().includes('pembelian topping'),
-    totalQty: Number(t.jumlah ?? 0),
+    totalQty: Number(t.jumlah || 0),
     details: t.catatan || t.nama_barang || '-',
     cookingMethod: '-',
-    stockBefore:
-      t.stok_sebelum !== null && t.stok_sebelum !== undefined
-        ? Number(t.stok_sebelum)
-        : null,
-    stockAfter:
-      t.stok_sesudah !== null && t.stok_sesudah !== undefined
-        ? Number(t.stok_sesudah)
-        : null,
+    stockAfter: t.stok_sesudah,
     recordedBy: t.dicatat_oleh || 'Pemilik ROKKUS',
     note: t.catatan || '',
   };
@@ -103,7 +88,6 @@ export const transactionService = {
           item_id: breadItem.id,
           tipe_transaksi: 'masuk',
           jumlah: Number(payload.qty),
-          tanggal: payload.date,
           catatan: catatan.slice(0, 250),
         }),
       });
@@ -111,7 +95,7 @@ export const transactionService = {
       return {
         success: true,
         transaction: formatTrxRow(res.data.transaksi),
-        currentStock: Number(res.data.barang.stok_terkini ?? 0),
+        currentStock: res.data.barang.stok_terkini,
       };
     }
 
@@ -142,7 +126,6 @@ export const transactionService = {
           item_id: breadItem.id,
           tipe_transaksi: 'keluar',
           jumlah: totalBreadQty,
-          tanggal: payload.date,
           catatan,
         }),
       });
@@ -150,7 +133,7 @@ export const transactionService = {
       return {
         success: true,
         transaction: formatTrxRow(res.data.transaksi),
-        currentStock: Number(res.data.barang.stok_terkini ?? 0),
+        currentStock: res.data.barang.stok_terkini,
       };
     }
 

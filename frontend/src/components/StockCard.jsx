@@ -10,7 +10,7 @@ export default function StockCard({
   onOpenEditInitialStock,
 }) {
   const navigate = useNavigate();
-  const currentStock = Number(stockData?.stock ?? 0);
+  const currentStock = stockData?.stock ?? 0;
   const status = getBreadStockStatus(currentStock, LOW_STOCK_THRESHOLD);
 
   return (
@@ -84,7 +84,7 @@ export default function StockCard({
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-slate-800 tabular-nums">
-              {Number(stockData?.masukHariIni ?? 0)}
+              {stockData?.masukHariIni ?? 0}
             </span>
             <span className="text-sm font-semibold text-slate-500">pcs</span>
           </div>
@@ -101,7 +101,7 @@ export default function StockCard({
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-slate-800 tabular-nums">
-              {Number(stockData?.keluarHariIni ?? 0)}
+              {stockData?.keluarHariIni ?? 0}
             </span>
             <span className="text-sm font-semibold text-slate-500">pcs</span>
           </div>

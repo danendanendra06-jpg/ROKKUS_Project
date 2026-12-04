@@ -134,7 +134,7 @@ export default function CatatTransaksi() {
     return selectedItems.reduce((sum, item) => sum + item.qty, 0);
   }, [selectedItems]);
 
-  const currentStock = Number(stockData?.stock ?? 0);
+  const currentStock = stockData?.stock ?? 0;
   const stockAfterKeluar = currentStock - totalBreadOut;
 
   // Masuk calculations
@@ -742,13 +742,8 @@ export default function CatatTransaksi() {
       {/* ======================================================== */}
       {confirmModal.isOpen &&
         createPortal(
-          <div className="fixed -inset-1 !m-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <div
-              className="fixed -inset-1 !m-0 bg-slate-900/50 backdrop-blur-md transition-opacity"
-              onClick={() => !isSubmitting && setConfirmModal({ isOpen: false, type: null })}
-            />
-            <div className="relative z-10 rounded-3xl w-full max-w-xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen !mt-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-md">
+          <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-brand-dark text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -777,7 +772,7 @@ export default function CatatTransaksi() {
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 bg-white overflow-y-auto space-y-5">
+            <div className="p-6 overflow-y-auto space-y-5">
               {confirmModal.type === 'keluar' ? (
                 <>
                   {/* Info Metadata Transaksi Keluar */}

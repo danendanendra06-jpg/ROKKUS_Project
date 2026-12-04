@@ -50,11 +50,11 @@ export const stockService = {
     return {
       id: bread.id,
       name: bread.nama_barang,
-      stock: Number(bread.stok_terkini ?? 0),
-      initialStock: Number(bread.stok_awal ?? 0),
-      masukHariIni: Number(masukHariIni ?? 0),
-      keluarHariIni: Number(keluarHariIni ?? 0),
-      minThreshold: Number(bread.batas_minimum ?? 0),
+      stock: bread.stok_terkini,
+      initialStock: bread.stok_awal,
+      masukHariIni,
+      keluarHariIni,
+      minThreshold: bread.batas_minimum,
     };
   },
 
