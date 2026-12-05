@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  TrendingUp,
   X,
   User,
 } from 'lucide-react';
@@ -57,6 +58,11 @@ export default function DashboardLayout() {
           name: 'Dashboard',
           to: '/dashboard',
           icon: LayoutDashboard,
+        },
+        {
+          name: 'Dashboard Analitik',
+          to: '/analitik',
+          icon: TrendingUp,
         },
         {
           name: 'Riwayat Transaksi',
@@ -183,9 +189,9 @@ export default function DashboardLayout() {
 
       {/* Mobile Drawer */}
       {isMobileOpen && (
-        <div className="lg:hidden fixed -inset-1 !m-0 z-50 flex">
+        <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed -inset-1 !m-0 bg-slate-900/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
             onClick={() => setIsMobileOpen(false)}
           />
           <div className="relative w-72 max-w-xs bg-brand-dark h-full shadow-2xl z-10">
