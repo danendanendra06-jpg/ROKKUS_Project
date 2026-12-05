@@ -13,9 +13,11 @@ st.set_page_config(
 
 from utils import data as D  # noqa: E402
 from utils.state import overrides  # noqa: E402
+from utils.embed import apply as apply_embed  # noqa: E402
 from utils.ui import load_css  # noqa: E402
 
 load_css()
+apply_embed(st)  # sembunyikan sidebar bila dibuka di iframe website (?embed=true)
 
 pages = {
     "Analisis Utama": [
