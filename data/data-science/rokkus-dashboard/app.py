@@ -13,17 +13,28 @@ st.set_page_config(
 
 from utils import data as D  # noqa: E402
 from utils.state import overrides  # noqa: E402
+from utils.embed import apply as apply_embed  # noqa: E402
 from utils.ui import load_css  # noqa: E402
 
 load_css()
+apply_embed(st)  # sembunyikan sidebar bila dibuka di iframe website (?embed=true)
 
-pages = [
-    st.Page("views/overview.py", title="Overview", icon=":material/space_dashboard:", default=True),
-    st.Page("views/product_inventory.py", title="Product Inventory", icon=":material/inventory_2:"),
-    st.Page("views/transaction_analysis.py", title="Transaction Analysis", icon=":material/swap_vert:"),
-    st.Page("views/raw_material.py", title="Raw Material Monitoring", icon=":material/grain:"),
-    st.Page("views/data_explorer.py", title="Data Explorer", icon=":material/table_view:"),
-]
+pages = {
+    "Analisis Utama": [
+        st.Page("views/overview.py", title="Overview", icon=":material/space_dashboard:", default=True),
+        st.Page("views/stock_condition.py", title="Visualisasi Kondisi Stok", icon=":material/monitoring:", url_path="kondisi-stok"),
+        st.Page("views/best_sellers.py", title="Analisis Produk Terlaris", icon=":material/trophy:", url_path="produk-terlaris"),
+        st.Page("views/daily_sales.py", title="Analisis Penjualan Harian", icon=":material/calendar_month:", url_path="penjualan-harian"),
+        st.Page("views/stock_turnover.py", title="Analisis Perputaran Stok", icon=":material/autorenew:", url_path="perputaran-stok"),
+        st.Page("views/material_price.py", title="Analisis Harga Bahan Baku", icon=":material/payments:", url_path="harga-bahan-baku"),
+        st.Page("views/data_explorer.py", title="Data Explorer", icon=":material/table_view:"),
+    ],
+    "Detail Data": [
+        st.Page("views/product_inventory.py", title="Product Inventory", icon=":material/inventory_2:"),
+        st.Page("views/transaction_analysis.py", title="Transaction Analysis", icon=":material/swap_vert:"),
+        st.Page("views/raw_material.py", title="Raw Material Monitoring", icon=":material/grain:"),
+    ],
+}
 nav = st.navigation(pages)
 
 ov = overrides()
