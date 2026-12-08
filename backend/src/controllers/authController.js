@@ -1,3 +1,4 @@
+
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
@@ -28,8 +29,18 @@ const login = async (req, res) => {
       });
     }
 
+    // Penyesuaian role database dengan role aplikasi
+    const appRole = user.role === 'pengelola'
+      ? 'manajer'
+      : user.role;
+
     const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role, nama: user.nama },
+      {
+        id: user.id,
+        username: user.username,
+        role: appRole,
+        nama: user.nama,
+      },
       process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
@@ -43,7 +54,7 @@ const login = async (req, res) => {
           id: user.id,
           nama: user.nama,
           username: user.username,
-          role: user.role,
+          role: appRole,
         },
       },
     });

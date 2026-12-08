@@ -13,6 +13,8 @@ import CatatTransaksi from '../pages/CatatTransaksi';
 import RiwayatTransaksi from '../pages/RiwayatTransaksi';
 import StokTopping from '../pages/StokTopping';
 import Dashboard from '../pages/Dashboard';
+import DashboardAnalitik from '../pages/DashboardAnalitik';
+import ReferensiBahanBaku from '../pages/ReferensiBahanBaku';
 
 // Index redirect based on logged in role
 function RootRedirect() {
@@ -79,6 +81,14 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/referensi-bahan-baku"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.PEMILIK, ROLES.MANAJER]}>
+              <ReferensiBahanBaku />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Manajer Only routes (View-Only) */}
         <Route
@@ -86,6 +96,14 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={[ROLES.MANAJER]}>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/analitik"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.MANAJER]}>
+              <DashboardAnalitik />
             </ProtectedRoute>
           }
         />
