@@ -3,8 +3,23 @@ import {
   initialMenuItems,
   initialToppings,
   initialTransactions,
+  initialDailyNotes,
 } from '../mocks/seed';
-import { getTodayDateString } from '../utils/date';
+import {
+  getTodayDateString,
+  getDateListBetween,
+  getMonthRange,
+  getPreviousMonthString,
+} from '../utils/date';
+import {
+  computeNoteMetrics,
+  calculatePercentChange,
+} from '../utils/finance';
+import { buildDailyNoteSuggestions } from '../utils/suggestions';
+import {
+  EXPENSE_CATEGORIES,
+  PAYMENT_METHOD_LABELS,
+} from '../config/constants';
 import {
   shouldSimulateLoadFail,
   shouldSimulateSaveFail,
@@ -22,6 +37,7 @@ class MockStore {
     this.menuItems = JSON.parse(JSON.stringify(initialMenuItems));
     this.toppings = JSON.parse(JSON.stringify(initialToppings));
     this.transactions = JSON.parse(JSON.stringify(initialTransactions));
+    this.dailyNotes = JSON.parse(JSON.stringify(initialDailyNotes));
   }
 
   // Latency simulator
@@ -68,12 +84,17 @@ class MockStore {
     if (shouldSimulateSaveFail()) {
       throw new Error('Transaksi gagal disimpan. Silakan coba lagi.');
     }
+    const parsedHarga =
+      itemData.harga !== undefined && itemData.harga !== null && itemData.harga !== ''
+        ? Math.max(0, Math.round(Number(itemData.harga)))
+        : null;
     const newItem = {
       id: `m-${Date.now()}`,
       name: itemData.name.trim(),
       category: itemData.category,
       tag: itemData.tag || null,
       todaySales: 0,
+      harga: Number.isFinite(parsedHarga) ? parsedHarga : null,
     };
     this.menuItems.push(newItem);
     return { ...newItem };
@@ -86,11 +107,18 @@ class MockStore {
     }
     const index = this.menuItems.findIndex((m) => m.id === id);
     if (index === -1) throw new Error('Menu tidak ditemukan');
+    const hasHargaKey = Object.prototype.hasOwnProperty.call(itemData, 'harga');
+    const parsedHarga = hasHargaKey
+      ? itemData.harga !== undefined && itemData.harga !== null && itemData.harga !== ''
+        ? Math.max(0, Math.round(Number(itemData.harga)))
+        : null
+      : this.menuItems[index].harga ?? null;
     this.menuItems[index] = {
       ...this.menuItems[index],
       name: itemData.name.trim(),
       category: itemData.category,
       tag: itemData.tag || null,
+      harga: Number.isFinite(parsedHarga) ? parsedHarga : null,
     };
     return { ...this.menuItems[index] };
   }
@@ -361,6 +389,624 @@ class MockStore {
         "Persiapkan pasokan sesi sore minimal 40-50 pcs untuk mengantisipasi rush hour malam.",
         "Topping Nutella berstatus Habis dan Keju Parut Hampir Habis; jadwalkan pembelian ulang segera.",
       ],
+    };
+  }
+
+  // =========================================================================
+  // --- Daily Notes (Catatan Harian) ---
+  // =========================================================================
+  _getKeluarQtyByDate(dateStr) {
+    return this.transactions
+      .filter((t) => t.type === 'keluar' && t.date === dateStr)
+      .reduce((sum, t) => sum + (Number(t.totalQty) || 0), 0);
+  }
+
+  _enrichDailyNote(note) {
+    if (!note) return null;
+    const metrics = computeNoteMetrics(note);
+    const barangKeluarQty = this._getKeluarQtyByDate(note.date);
+    return {
+      ...JSON.parse(JSON.stringify(note)),
+      ...metrics,
+      barangKeluarQty,
+      selisihBarangKeluar: metrics.rotiTerjual - barangKeluarQty,
+    };
+  }
+
+  async getDailyNotes({ from, to } = {}) {
+    await this.delay(250, 500);
+    if (shouldSimulateLoadFail()) {
+      throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
+    }
+    let result = [...this.dailyNotes];
+    if (from) result = result.filter((n) => n.date >= from);
+    if (to) result = result.filter((n) => n.date <= to);
+    result.sort((a, b) => b.date.localeCompare(a.date));
+    return result.map((n) => this._enrichDailyNote(n));
+  }
+
+  async getDailyNoteByDate(date) {
+    await this.delay(200, 400);
+    if (shouldSimulateLoadFail()) {
+      throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
+    }
+    const found = this.dailyNotes.find((n) => n.date === date);
+    return found ? this._enrichDailyNote(found) : null;
+  }
+
+  async saveDailyNote(payload) {
+    await this.delay(350, 650);
+    if (shouldSimulateSaveFail()) {
+      throw new Error('Transaksi gagal disimpan. Silakan coba lagi.');
+    }
+
+    const today = getTodayDateString();
+    const date = payload.date || today;
+    if (date > today) {
+      throw new Error('Tanggal catatan tidak boleh di masa depan.');
+    }
+
+    const rotiDibawa = Math.max(0, Math.round(Number(payload.rotiDibawa) || 0));
+    const rotiTerjual = Math.max(0, Math.round(Number(payload.rotiTerjual) || 0));
+    if (rotiTerjual > rotiDibawa) {
+      throw new Error('Roti terjual tidak boleh melebihi roti dibawa.');
+    }
+
+    const stokBahanTerhitung = (payload.stokBahanTerhitung || [])
+      .filter((row) => String(row?.nama || '').trim())
+      .map((row) => ({
+        nama: String(row.nama).trim(),
+        sisa: Math.max(0, Number(row.sisa) || 0),
+        dari: Math.max(0, Number(row.dari) || 0),
+      }));
+
+    const barangKosong = Array.from(
+      new Set(
+        (payload.barangKosong || [])
+          .map((t) => String(t || '').trim())
+          .filter(Boolean)
+      )
+    );
+
+    const noted = (payload.noted || [])
+      .filter((item) => String(item?.name || '').trim())
+      .map((item) => ({
+        name: String(item.name).trim(),
+        qty:
+          item.qty !== undefined && item.qty !== null && item.qty !== ''
+            ? Math.max(0, Math.round(Number(item.qty)))
+            : null,
+        type: item.type || 'Terjual',
+      }));
+
+    const pengeluaran = (payload.pengeluaran || [])
+      .filter((exp) => String(exp?.keterangan || '').trim())
+      .map((exp) => ({
+        keterangan: String(exp.keterangan).trim(),
+        kategori: exp.kategori || 'Lainnya',
+        nominal: Math.max(0, Math.round(Number(exp.nominal) || 0)),
+      }));
+
+    const nowIso = new Date().toISOString();
+    const record = {
+      id: `dn-${date}`,
+      date,
+      rotiDibawa,
+      rotiTerjual,
+      sisaRoti: Math.max(0, rotiDibawa - rotiTerjual),
+      stokBahanTerhitung,
+      barangKosong,
+      noted,
+      pengeluaran,
+      uangCash: Math.max(0, Math.round(Number(payload.uangCash) || 0)),
+      modalKembalianAwal: Math.max(0, Math.round(Number(payload.modalKembalianAwal) || 0)),
+      transfer: Math.max(0, Math.round(Number(payload.transfer) || 0)),
+      catatan: String(payload.catatan || '').trim(),
+      createdBy: payload.createdBy || 'Pemilik ROKKUS',
+      updatedAt: nowIso,
+    };
+
+    const existingIdx = this.dailyNotes.findIndex((n) => n.date === date);
+    if (existingIdx >= 0) {
+      this.dailyNotes[existingIdx] = record;
+    } else {
+      this.dailyNotes.push(record);
+      this.dailyNotes.sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    return this._enrichDailyNote(record);
+  }
+
+  async getDailyNoteStatus({ from, to } = {}) {
+    await this.delay(150, 350);
+    if (shouldSimulateLoadFail()) {
+      throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
+    }
+
+    const today = getTodayDateString();
+    const endDate = to || today;
+    let startDate = from;
+    if (!startDate) {
+      const d = new Date(`${endDate}T00:00:00`);
+      d.setDate(d.getDate() - 29);
+      startDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+      ).padStart(2, '0')}`;
+    }
+
+    const noteMap = new Map(this.dailyNotes.map((n) => [n.date, n]));
+    const dates = getDateListBetween(startDate, endDate);
+    const days = dates.map((d) => {
+      const note = noteMap.get(d);
+      return {
+        date: d,
+        hasNote: Boolean(note),
+        updatedAt: note?.updatedAt || null,
+        createdBy: note?.createdBy || null,
+      };
+    });
+
+    const recordedCount = days.filter((d) => d.hasNote).length;
+    const missingDates = days.filter((d) => !d.hasNote).map((d) => d.date);
+    const sortedNotes = [...this.dailyNotes].sort((a, b) => b.date.localeCompare(a.date));
+    const latestNote = sortedNotes[0] ? this._enrichDailyNote(sortedNotes[0]) : null;
+    const todayNote = noteMap.get(today) ? this._enrichDailyNote(noteMap.get(today)) : null;
+
+    return {
+      from: startDate,
+      to: endDate,
+      days,
+      totalDays: days.length,
+      recordedCount,
+      missingDates,
+      todayHasNote: Boolean(todayNote),
+      todayNote,
+      latestNote,
+    };
+  }
+
+  async getDailyNoteSuggestions() {
+    await this.delay(150, 300);
+    if (shouldSimulateLoadFail()) {
+      throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
+    }
+    return buildDailyNoteSuggestions(this.dailyNotes, this.menuItems);
+  }
+
+  // =========================================================================
+  // --- Finance Analytics (Keuangan) ---
+  // =========================================================================
+  _filterNotesByRange(from, to) {
+    return this.dailyNotes
+      .filter((n) => (!from || n.date >= from) && (!to || n.date <= to))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((n) => this._enrichDailyNote(n));
+  }
+
+  _aggregateProductSales(from, to) {
+    const keluarTrx = this.transactions.filter(
+      (t) =>
+        t.type === 'keluar' &&
+        (!from || t.date >= from) &&
+        (!to || t.date <= to)
+    );
+
+    const menuMap = new Map(this.menuItems.map((m) => [m.id, m]));
+    const menuByName = new Map(
+      this.menuItems.map((m) => [m.name.toLowerCase(), m])
+    );
+
+    const productMap = new Map();
+    let totalPcs = 0;
+
+    keluarTrx.forEach((trx) => {
+      (trx.items || []).forEach((item) => {
+        if (item.category === 'Tambahan') return;
+        const qty = Number(item.qty) || 0;
+        if (qty <= 0) return;
+
+        const menu =
+          menuMap.get(item.menuItemId) ||
+          menuByName.get(String(item.name || '').toLowerCase());
+        const key = menu ? menu.id : String(item.name || 'Lainnya');
+        const name = menu ? menu.name : item.name;
+        const category = menu ? menu.category : item.category || 'Roti Manis';
+        const harga = menu?.harga ?? null;
+
+        totalPcs += qty;
+        const existing = productMap.get(key) || {
+          menuItemId: key,
+          name,
+          category,
+          pcsSold: 0,
+          harga,
+        };
+        existing.pcsSold += qty;
+        productMap.set(key, existing);
+      });
+    });
+
+    const products = Array.from(productMap.values()).map((p) => ({
+      ...p,
+      percentage: totalPcs > 0 ? Math.round((p.pcsSold / totalPcs) * 1000) / 10 : 0,
+      estimasiOmzet:
+        p.harga !== null && p.harga !== undefined ? p.pcsSold * p.harga : null,
+    }));
+
+    return {
+      totalPcs,
+      products: products.sort((a, b) => b.pcsSold - a.pcsSold),
+    };
+  }
+
+  async getFinanceSummary({ from, to, group = 'day' } = {}) {
+    await this.delay(300, 550);
+    if (shouldSimulateLoadFail()) {
+      throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
+    }
+
+    const notes = this._filterNotesByRange(from, to);
+    const totalOmzet = notes.reduce((s, n) => s + n.omzet, 0);
+    const totalRotiTerjual = notes.reduce((s, n) => s + n.rotiTerjual, 0);
+    const totalTunai = notes.reduce((s, n) => s + n.tunaiOmzet, 0);
+    const totalTransfer = notes.reduce((s, n) => s + n.transfer, 0);
+    const rataRataPerRoti = totalRotiTerjual > 0 ? totalOmzet / totalRotiTerjual : 0;
+    const rataRataOmzetPerHari = notes.length > 0 ? totalOmzet / notes.length : 0;
+
+    // Group series (day | week | month)
+    const seriesMap = new Map();
+    notes.forEach((n) => {
+      let bucketKey = n.date;
+      let bucketLabel = n.date;
+      if (group === 'month') {
+        bucketKey = n.date.slice(0, 7);
+        bucketLabel = bucketKey;
+      } else if (group === 'week') {
+        const d = new Date(`${n.date}T00:00:00`);
+        const day = d.getDay();
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+        const monday = new Date(d.setDate(diff));
+        bucketKey = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(
+          monday.getDate()
+        ).padStart(2, '0')}`;
+        bucketLabel = `Mg ${bucketKey.slice(5)}`;
+      } else {
+        bucketLabel = n.date.slice(5);
+      }
+
+      const existing = seriesMap.get(bucketKey) || {
+        key: bucketKey,
+        label: bucketLabel,
+        omzet: 0,
+        tunai: 0,
+        transfer: 0,
+        rotiTerjual: 0,
+        days: 0,
+      };
+      existing.omzet += n.omzet;
+      existing.tunai += n.tunaiOmzet;
+      existing.transfer += n.transfer;
+      existing.rotiTerjual += n.rotiTerjual;
+      existing.days += 1;
+      seriesMap.set(bucketKey, existing);
+    });
+
+    const { products, totalPcs: totalProductPcs } = this._aggregateProductSales(from, to);
+
+    return {
+      from,
+      to,
+      group,
+      daysRecorded: notes.length,
+      totalOmzet,
+      rotiTerjual: totalRotiTerjual,
+      rataRataPerRoti,
+      rataRataOmzetPerHari,
+      paymentSplit: [
+        { name: PAYMENT_METHOD_LABELS.TUNAI, value: Math.max(0, totalTunai) },
+        { name: PAYMENT_METHOD_LABELS.TRANSFER, value: Math.max(0, totalTransfer) },
+      ],
+      totalTunai,
+      totalTransfer,
+      series: Array.from(seriesMap.values()),
+      productSales: products,
+      totalProductPcs,
+    };
+  }
+
+  async getFinanceCashflow({ from, to, type = 'Semua', q = '', page = 1, limit = 10 } = {}) {
+    await this.delay(300, 550);
+    if (shouldSimulateLoadFail()) {
+      throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
+    }
+
+    const notes = this._filterNotesByRange(from, to);
+    const entries = [];
+
+    notes.forEach((n) => {
+      if (n.tunaiOmzet > 0) {
+        entries.push({
+          id: `cf-in-tunai-${n.date}`,
+          date: n.date,
+          type: 'Pemasukan',
+          keterangan: `Penjualan Harian (${n.rotiTerjual} pcs roti)`,
+          kategori: 'Penjualan',
+          metode: PAYMENT_METHOD_LABELS.TUNAI,
+          nominal: n.tunaiOmzet,
+        });
+      }
+      if (n.transfer > 0) {
+        entries.push({
+          id: `cf-in-qris-${n.date}`,
+          date: n.date,
+          type: 'Pemasukan',
+          keterangan: 'Penjualan Harian Non-Tunai',
+          kategori: 'Penjualan',
+          metode: PAYMENT_METHOD_LABELS.TRANSFER,
+          nominal: n.transfer,
+        });
+      }
+      (n.pengeluaran || []).forEach((exp, idx) => {
+        entries.push({
+          id: `cf-out-${n.date}-${idx}`,
+          date: n.date,
+          type: 'Pengeluaran',
+          keterangan: exp.keterangan,
+          kategori: exp.kategori || 'Lainnya',
+          metode: PAYMENT_METHOD_LABELS.TUNAI,
+          nominal: Number(exp.nominal) || 0,
+        });
+      });
+    });
+
+    entries.sort((a, b) => b.date.localeCompare(a.date) || a.type.localeCompare(b.type));
+
+    const totalPemasukan = entries
+      .filter((e) => e.type === 'Pemasukan')
+      .reduce((s, e) => s + e.nominal, 0);
+    const totalPengeluaran = entries
+      .filter((e) => e.type === 'Pengeluaran')
+      .reduce((s, e) => s + e.nominal, 0);
+    const totalTunai = entries
+      .filter((e) => e.type === 'Pemasukan' && e.metode === PAYMENT_METHOD_LABELS.TUNAI)
+      .reduce((s, e) => s + e.nominal, 0);
+    const totalTransfer = entries
+      .filter((e) => e.type === 'Pemasukan' && e.metode === PAYMENT_METHOD_LABELS.TRANSFER)
+      .reduce((s, e) => s + e.nominal, 0);
+
+    let filtered = entries;
+    if (type && type !== 'Semua') {
+      filtered = filtered.filter((e) => e.type === type);
+    }
+    if (q && q.trim()) {
+      const query = q.trim().toLowerCase();
+      filtered = filtered.filter(
+        (e) =>
+          e.keterangan.toLowerCase().includes(query) ||
+          e.kategori.toLowerCase().includes(query) ||
+          e.metode.toLowerCase().includes(query)
+      );
+    }
+
+    const total = filtered.length;
+    const totalPages = Math.ceil(total / limit) || 1;
+    const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+    const startIdx = (safePage - 1) * limit;
+
+    return {
+      summary: {
+        totalPemasukan,
+        totalPengeluaran,
+        saldoTercatat: totalPemasukan - totalPengeluaran,
+        totalTunai,
+        totalTransfer,
+      },
+      items: filtered.slice(startIdx, startIdx + limit),
+      total,
+      page: safePage,
+      limit,
+      totalPages,
+    };
+  }
+
+  async getFinanceProfitLoss({ from, to } = {}) {
+    await this.delay(300, 550);
+    if (shouldSimulateLoadFail()) {
+      throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
+    }
+
+    const notes = this._filterNotesByRange(from, to);
+    const totalPendapatan = notes.reduce((s, n) => s + n.omzet, 0);
+    const totalBiaya = notes.reduce((s, n) => s + n.totalPengeluaran, 0);
+    const estimasiLaba = totalPendapatan - totalBiaya;
+    const margin = totalPendapatan > 0 ? (estimasiLaba / totalPendapatan) * 100 : 0;
+
+    const categoryMap = new Map(EXPENSE_CATEGORIES.map((c) => [c, 0]));
+    notes.forEach((n) => {
+      (n.pengeluaran || []).forEach((exp) => {
+        const cat = EXPENSE_CATEGORIES.includes(exp.kategori) ? exp.kategori : 'Lainnya';
+        categoryMap.set(cat, (categoryMap.get(cat) || 0) + (Number(exp.nominal) || 0));
+      });
+    });
+
+    const expensesByCategory = Array.from(categoryMap.entries())
+      .map(([kategori, nominal]) => ({
+        kategori,
+        nominal,
+        percentage: totalBiaya > 0 ? Math.round((nominal / totalBiaya) * 1000) / 10 : 0,
+      }))
+      .sort((a, b) => b.nominal - a.nominal);
+
+    const dailySeries = notes.map((n) => ({
+      date: n.date,
+      label: n.date.slice(5),
+      pendapatan: n.omzet,
+      biaya: n.totalPengeluaran,
+      laba: n.estimasiLaba,
+    }));
+
+    return {
+      from,
+      to,
+      daysRecorded: notes.length,
+      totalPendapatan,
+      totalBiaya,
+      estimasiLaba,
+      margin,
+      dailySeries,
+      expensesByCategory,
+    };
+  }
+
+  async getFinanceMonthlyReport({ month } = {}) {
+    await this.delay(350, 600);
+    if (shouldSimulateLoadFail()) {
+      throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
+    }
+
+    const { from, to, daysInMonth } = getMonthRange(month);
+    const prevMonth = getPreviousMonthString(month);
+    const prevRange = getMonthRange(prevMonth);
+
+    const currNotes = this._filterNotesByRange(from, to);
+    const prevNotes = this._filterNotesByRange(prevRange.from, prevRange.to);
+
+    const summarize = (notes) => {
+      const totalOmzet = notes.reduce((s, n) => s + n.omzet, 0);
+      const totalPengeluaran = notes.reduce((s, n) => s + n.totalPengeluaran, 0);
+      const estimasiLaba = totalOmzet - totalPengeluaran;
+      const margin = totalOmzet > 0 ? (estimasiLaba / totalOmzet) * 100 : 0;
+      const rotiTerjual = notes.reduce((s, n) => s + n.rotiTerjual, 0);
+      const rataRataPerRoti = rotiTerjual > 0 ? totalOmzet / rotiTerjual : 0;
+      return {
+        totalOmzet,
+        totalPengeluaran,
+        estimasiLaba,
+        margin,
+        rotiTerjual,
+        rataRataPerRoti,
+        daysRecorded: notes.length,
+      };
+    };
+
+    const current = summarize(currNotes);
+    const previous = summarize(prevNotes);
+
+    const today = getTodayDateString();
+    const allDates = getDateListBetween(from, to);
+    const currNoteMap = new Map(currNotes.map((n) => [n.date, n]));
+
+    const dailyRows = allDates
+      .filter((d) => d <= today)
+      .map((d) => {
+        const note = currNoteMap.get(d);
+        if (!note) {
+          return {
+            date: d,
+            hasNote: false,
+            rotiDibawa: null,
+            rotiTerjual: null,
+            omzet: null,
+            pengeluaran: null,
+            estimasiLaba: null,
+          };
+        }
+        return {
+          date: d,
+          hasNote: true,
+          rotiDibawa: note.rotiDibawa,
+          rotiTerjual: note.rotiTerjual,
+          omzet: note.omzet,
+          pengeluaran: note.totalPengeluaran,
+          estimasiLaba: note.estimasiLaba,
+        };
+      });
+
+    // Top 5 menu terjual dari Barang Keluar
+    const { products } = this._aggregateProductSales(from, to);
+    const topMenus = products.slice(0, 5);
+
+    // Pengeluaran per kategori
+    const categoryMap = new Map(EXPENSE_CATEGORIES.map((c) => [c, 0]));
+    currNotes.forEach((n) => {
+      (n.pengeluaran || []).forEach((exp) => {
+        const cat = EXPENSE_CATEGORIES.includes(exp.kategori) ? exp.kategori : 'Lainnya';
+        categoryMap.set(cat, (categoryMap.get(cat) || 0) + (Number(exp.nominal) || 0));
+      });
+    });
+    const expensesByCategory = Array.from(categoryMap.entries())
+      .map(([kategori, nominal]) => ({
+        kategori,
+        nominal,
+        percentage:
+          current.totalPengeluaran > 0
+            ? Math.round((nominal / current.totalPengeluaran) * 1000) / 10
+            : 0,
+      }))
+      .sort((a, b) => b.nominal - a.nominal);
+
+    // Pemakaian bahan terhitung per bahan: sum(Dari - Sisa)
+    const ingredientUsageMap = new Map();
+    currNotes.forEach((n) => {
+      (n.stokBahanTerhitung || []).forEach((row) => {
+        const name = String(row.nama || '').trim();
+        if (!name) return;
+        const used = Math.max(0, (Number(row.dari) || 0) - (Number(row.sisa) || 0));
+        const existing = ingredientUsageMap.get(name) || { nama: name, totalTerpakai: 0, hariTercatat: 0 };
+        existing.totalTerpakai += used;
+        existing.hariTercatat += 1;
+        ingredientUsageMap.set(name, existing);
+      });
+    });
+    const countableUsage = Array.from(ingredientUsageMap.values()).sort(
+      (a, b) => b.totalTerpakai - a.totalTerpakai
+    );
+
+    // Hari roti habis (Roti Terjual === Roti Dibawa)
+    const soldOutDays = currNotes.filter(
+      (n) => n.rotiDibawa > 0 && n.rotiTerjual === n.rotiDibawa
+    ).length;
+
+    // Barang Kosong tersering
+    const emptyFreqMap = new Map();
+    currNotes.forEach((n) => {
+      (n.barangKosong || []).forEach((item) => {
+        const label = String(item || '').trim();
+        if (!label) return;
+        emptyFreqMap.set(label, (emptyFreqMap.get(label) || 0) + 1);
+      });
+    });
+    const frequentEmptyItems = Array.from(emptyFreqMap.entries())
+      .map(([nama, count]) => ({ nama, count }))
+      .sort((a, b) => b.count - a.count);
+
+    return {
+      month,
+      previousMonth: prevMonth,
+      from,
+      to,
+      daysInMonth,
+      elapsedDaysInMonth: dailyRows.length,
+      summary: {
+        ...current,
+        daysRecordedTotal: daysInMonth,
+        changes: {
+          omzet: calculatePercentChange(current.totalOmzet, previous.totalOmzet),
+          pengeluaran: calculatePercentChange(current.totalPengeluaran, previous.totalPengeluaran),
+          laba: calculatePercentChange(current.estimasiLaba, previous.estimasiLaba),
+          margin: calculatePercentChange(current.margin, previous.margin),
+          rotiTerjual: calculatePercentChange(current.rotiTerjual, previous.rotiTerjual),
+          rataRataPerRoti: calculatePercentChange(current.rataRataPerRoti, previous.rataRataPerRoti),
+          daysRecorded: calculatePercentChange(current.daysRecorded, previous.daysRecorded),
+        },
+      },
+      previousSummary: previous,
+      dailyRows,
+      topMenus,
+      expensesByCategory,
+      countableUsage,
+      soldOutDays,
+      frequentEmptyItems,
     };
   }
 }

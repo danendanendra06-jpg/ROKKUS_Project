@@ -31,3 +31,45 @@ export const DEMO_ACCOUNTS = [
   { username: 'pemilik', role: 'pemilik', name: 'Pemilik ROKKUS', title: 'Pemilik' },
   { username: 'manajer', role: 'manajer', name: 'Manajer Outlet', title: 'Manajer' },
 ];
+
+// Feature Flags
+export const FEATURES = {
+  FINANCE: import.meta.env.VITE_ENABLE_FINANCE !== 'false',
+};
+
+// Aturan & Konstanta Keuangan / Catatan Harian
+export const CASH_IS_NET_OF_EXPENSES = true;
+export const NOTE_DUE_HOUR = 21;
+
+// Izin akses terpusat untuk modul Catatan Harian & Keuangan.
+// Catatan: Pada kode saat ini, ROLES.PEMILIK adalah peran operasional aktif (editor Daftar Stok & Catat Transaksi),
+// sedangkan ROLES.MANAJER adalah peran pemantau eksekutif (Dashboard view-only).
+// Ubah array di bawah ini bila pemetaan peran berubah.
+export const FINANCE_PERMISSIONS = {
+  DAILY_NOTE_EDIT_ROLES: [ROLES.PEMILIK],
+  DAILY_NOTE_VIEW_ROLES: [ROLES.PEMILIK, ROLES.MANAJER],
+  FINANCE_VIEW_ROLES: [ROLES.PEMILIK, ROLES.MANAJER],
+};
+
+export const EXPENSE_CATEGORIES = [
+  'Bahan Baku',
+  'Topping',
+  'Kemasan',
+  'Operasional',
+  'Lainnya',
+];
+
+export const NOTED_TYPES = ['Terjual', 'Terpakai', 'Perlengkapan'];
+
+export const COUNTABLE_INGREDIENT_PRESETS = [
+  'Beef',
+  'Sosis',
+  'Telur Ayam',
+  'Silverqueen',
+  'Keju Slice',
+];
+
+export const PAYMENT_METHOD_LABELS = {
+  TUNAI: 'Tunai',
+  TRANSFER: 'Transfer (QRIS)',
+};

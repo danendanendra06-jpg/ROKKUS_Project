@@ -23,40 +23,40 @@ export const initialBreadStock = {
 };
 
 export const initialMenuItems = [
-  // Roti Manis
-  { id: 'm-1', name: 'Lotus Biscoff', category: 'Roti Manis', tag: 'Baru', todaySales: 2 },
-  { id: 'm-2', name: 'Coklat Keju', category: 'Roti Manis', tag: 'Best Seller', todaySales: 10 },
-  { id: 'm-3', name: 'Coklat Kacang', category: 'Roti Manis', tag: null, todaySales: 3 },
-  { id: 'm-4', name: 'Nutella Keju', category: 'Roti Manis', tag: 'Best Seller', todaySales: 7 },
-  { id: 'm-5', name: 'Silverqueen Keju', category: 'Roti Manis', tag: null, todaySales: 2 },
-  { id: 'm-6', name: 'Ovomaltine Keju', category: 'Roti Manis', tag: 'Best Seller', todaySales: 4 },
-  { id: 'm-7', name: 'Srikaya', category: 'Roti Manis', tag: 'Best Seller', todaySales: 2 },
-  { id: 'm-8', name: 'Coklat Crunchy', category: 'Roti Manis', tag: 'Best Seller', todaySales: 14 },
-  { id: 'm-9', name: 'Keju', category: 'Roti Manis', tag: null, todaySales: 0 },
-  { id: 'm-10', name: 'Strawberry', category: 'Roti Manis', tag: null, todaySales: 0 },
-  { id: 'm-11', name: 'Blueberry', category: 'Roti Manis', tag: null, todaySales: 0 },
-  { id: 'm-12', name: 'Tiramisu', category: 'Roti Manis', tag: null, todaySales: 0 },
-  { id: 'm-13', name: 'Greentea', category: 'Roti Manis', tag: null, todaySales: 0 },
-  { id: 'm-14', name: 'Kacang (Peanut Butter)', category: 'Roti Manis', tag: null, todaySales: 0 },
-  { id: 'm-15', name: 'Nutella', category: 'Roti Manis', tag: null, todaySales: 0 },
-  { id: 'm-16', name: 'Silverqueen', category: 'Roti Manis', tag: null, todaySales: 0 },
-  { id: 'm-17', name: 'Ovomaltine', category: 'Roti Manis', tag: null, todaySales: 0 },
+  // Roti Manis (harga opsional fiktif untuk estimasi omzet di /keuangan/omzet)
+  { id: 'm-1', name: 'Lotus Biscoff', category: 'Roti Manis', tag: 'Baru', todaySales: 2, harga: 18000 },
+  { id: 'm-2', name: 'Coklat Keju', category: 'Roti Manis', tag: 'Best Seller', todaySales: 10, harga: 15000 },
+  { id: 'm-3', name: 'Coklat Kacang', category: 'Roti Manis', tag: null, todaySales: 3, harga: 14000 },
+  { id: 'm-4', name: 'Nutella Keju', category: 'Roti Manis', tag: 'Best Seller', todaySales: 7, harga: 17000 },
+  { id: 'm-5', name: 'Silverqueen Keju', category: 'Roti Manis', tag: null, todaySales: 2, harga: 17000 },
+  { id: 'm-6', name: 'Ovomaltine Keju', category: 'Roti Manis', tag: 'Best Seller', todaySales: 4, harga: 18000 },
+  { id: 'm-7', name: 'Srikaya', category: 'Roti Manis', tag: 'Best Seller', todaySales: 2, harga: 13000 },
+  { id: 'm-8', name: 'Coklat Crunchy', category: 'Roti Manis', tag: 'Best Seller', todaySales: 14, harga: 15000 },
+  { id: 'm-9', name: 'Keju', category: 'Roti Manis', tag: null, todaySales: 0, harga: null },
+  { id: 'm-10', name: 'Strawberry', category: 'Roti Manis', tag: null, todaySales: 0, harga: null },
+  { id: 'm-11', name: 'Blueberry', category: 'Roti Manis', tag: null, todaySales: 0, harga: null },
+  { id: 'm-12', name: 'Tiramisu', category: 'Roti Manis', tag: null, todaySales: 0, harga: 14000 },
+  { id: 'm-13', name: 'Greentea', category: 'Roti Manis', tag: null, todaySales: 0, harga: 14000 },
+  { id: 'm-14', name: 'Kacang (Peanut Butter)', category: 'Roti Manis', tag: null, todaySales: 0, harga: 13000 },
+  { id: 'm-15', name: 'Nutella', category: 'Roti Manis', tag: null, todaySales: 0, harga: 16000 },
+  { id: 'm-16', name: 'Silverqueen', category: 'Roti Manis', tag: null, todaySales: 0, harga: 16000 },
+  { id: 'm-17', name: 'Ovomaltine', category: 'Roti Manis', tag: null, todaySales: 0, harga: 17000 },
 
   // Roti Asin
-  { id: 'm-18', name: 'Telur Mayo', category: 'Roti Asin', tag: 'Best Seller', todaySales: 6 },
-  { id: 'm-19', name: 'Sosis Mayo', category: 'Roti Asin', tag: null, todaySales: 0 },
-  { id: 'm-20', name: 'Telur Sosis Mayo', category: 'Roti Asin', tag: null, todaySales: 0 },
-  { id: 'm-21', name: 'Beef Mayo', category: 'Roti Asin', tag: 'Best Seller', todaySales: 5 },
-  { id: 'm-22', name: 'Beef Sosis Mayo', category: 'Roti Asin', tag: null, todaySales: 0 },
-  { id: 'm-23', name: 'Telur Beef', category: 'Roti Asin', tag: null, todaySales: 0 },
-  { id: 'm-24', name: 'Double Beef', category: 'Roti Asin', tag: null, todaySales: 0 },
-  { id: 'm-25', name: 'Telur Beef Sosis', category: 'Roti Asin', tag: 'Best Seller', todaySales: 0 },
+  { id: 'm-18', name: 'Telur Mayo', category: 'Roti Asin', tag: 'Best Seller', todaySales: 6, harga: 14000 },
+  { id: 'm-19', name: 'Sosis Mayo', category: 'Roti Asin', tag: null, todaySales: 0, harga: 15000 },
+  { id: 'm-20', name: 'Telur Sosis Mayo', category: 'Roti Asin', tag: null, todaySales: 0, harga: 17000 },
+  { id: 'm-21', name: 'Beef Mayo', category: 'Roti Asin', tag: 'Best Seller', todaySales: 5, harga: 16000 },
+  { id: 'm-22', name: 'Beef Sosis Mayo', category: 'Roti Asin', tag: null, todaySales: 0, harga: 18000 },
+  { id: 'm-23', name: 'Telur Beef', category: 'Roti Asin', tag: null, todaySales: 0, harga: 17000 },
+  { id: 'm-24', name: 'Double Beef', category: 'Roti Asin', tag: null, todaySales: 0, harga: null },
+  { id: 'm-25', name: 'Telur Beef Sosis', category: 'Roti Asin', tag: 'Best Seller', todaySales: 0, harga: 19000 },
 
   // Tambahan
-  { id: 'm-26', name: 'Keju Slice', category: 'Tambahan', tag: 'Baru', todaySales: 3 },
-  { id: 'm-27', name: 'Keju Parut', category: 'Tambahan', tag: 'Best Seller', todaySales: 8 },
-  { id: 'm-28', name: 'Telur', category: 'Tambahan', tag: null, todaySales: 2 },
-  { id: 'm-29', name: 'Selai Lain', category: 'Tambahan', tag: null, todaySales: 1 },
+  { id: 'm-26', name: 'Keju Slice', category: 'Tambahan', tag: 'Baru', todaySales: 3, harga: null },
+  { id: 'm-27', name: 'Keju Parut', category: 'Tambahan', tag: 'Best Seller', todaySales: 8, harga: null },
+  { id: 'm-28', name: 'Telur', category: 'Tambahan', tag: null, todaySales: 2, harga: null },
+  { id: 'm-29', name: 'Selai Lain', category: 'Tambahan', tag: null, todaySales: 1, harga: null },
 ];
 
 export const initialToppings = [
@@ -366,3 +366,237 @@ export const initialTransactions = [
     note: ''
   },
 ];
+
+// ============================================================================
+// Historical Transactions (daysAgo 2..65) untuk analitik produk per periode
+// ============================================================================
+const HISTORICAL_MENU_POOL = [
+  { menuItemId: 'm-8', name: 'Coklat Crunchy', category: 'Roti Manis' },
+  { menuItemId: 'm-2', name: 'Coklat Keju', category: 'Roti Manis' },
+  { menuItemId: 'm-4', name: 'Nutella Keju', category: 'Roti Manis' },
+  { menuItemId: 'm-18', name: 'Telur Mayo', category: 'Roti Asin' },
+  { menuItemId: 'm-21', name: 'Beef Mayo', category: 'Roti Asin' },
+  { menuItemId: 'm-6', name: 'Ovomaltine Keju', category: 'Roti Manis' },
+  { menuItemId: 'm-7', name: 'Srikaya', category: 'Roti Manis' },
+  { menuItemId: 'm-1', name: 'Lotus Biscoff', category: 'Roti Manis' },
+  { menuItemId: 'm-5', name: 'Silverqueen Keju', category: 'Roti Manis' },
+  { menuItemId: 'm-3', name: 'Coklat Kacang', category: 'Roti Manis' },
+  { menuItemId: 'm-9', name: 'Keju', category: 'Roti Manis' },
+  { menuItemId: 'm-19', name: 'Sosis Mayo', category: 'Roti Asin' },
+  { menuItemId: 'm-25', name: 'Telur Beef Sosis', category: 'Roti Asin' },
+];
+
+const MISSING_NOTE_DAYS_AGO = new Set([0, 4, 11, 19, 26, 42, 55]);
+const LOSS_DAYS_AGO = new Set([6, 22, 39]);
+const SOLD_OUT_DAYS_AGO = new Set([2, 8, 15, 32, 48]);
+
+const RECURRING_EXPENSES = [
+  { keterangan: 'Es Batu Kristal', kategori: 'Operasional', nominal: 15000 },
+  { keterangan: 'Gas Elpiji 3kg', kategori: 'Operasional', nominal: 22000 },
+  { keterangan: 'Kantong Plastik Sedang', kategori: 'Kemasan', nominal: 18000 },
+  { keterangan: 'Box Kraft Roti', kategori: 'Kemasan', nominal: 45000 },
+  { keterangan: 'Margarin & Susu Kental', kategori: 'Bahan Baku', nominal: 65000 },
+  { keterangan: 'Telur Ayam 1 Krat', kategori: 'Bahan Baku', nominal: 54000 },
+  { keterangan: 'Parkir & Kebersihan Gerai', kategori: 'Lainnya', nominal: 10000 },
+  { keterangan: 'Keju Parut 2kg', kategori: 'Topping', nominal: 115000 },
+  { keterangan: 'Beef Patty & Sosis', kategori: 'Topping', nominal: 145000 },
+];
+
+const EMPTY_TAG_POOL = ['Nutella', 'Plastik Cup', 'Keju Parut', 'Tisu Gerai', 'Box Kraft'];
+
+for (let daysAgo = 2; daysAgo <= 65; daysAgo++) {
+  const dateStr = getPastDate(daysAgo);
+  const baseQty = 58 + ((daysAgo * 7) % 38);
+  const itemA = HISTORICAL_MENU_POOL[daysAgo % 5];
+  const itemB = HISTORICAL_MENU_POOL[(daysAgo + 2) % HISTORICAL_MENU_POOL.length];
+  const itemC = HISTORICAL_MENU_POOL[(daysAgo + 5) % HISTORICAL_MENU_POOL.length];
+  const itemD = HISTORICAL_MENU_POOL[(daysAgo + 8) % HISTORICAL_MENU_POOL.length];
+
+  const qA = Math.round(baseQty * 0.35);
+  const qB = Math.round(baseQty * 0.28);
+  const qC = Math.round(baseQty * 0.22);
+  const qD = Math.max(2, baseQty - qA - qB - qC);
+  const totalQty = qA + qB + qC + qD;
+
+  initialTransactions.push({
+    id: `trx-hist-${daysAgo}`,
+    datetime: `${dateStr} 20:45`,
+    date: dateStr,
+    type: 'keluar',
+    totalQty,
+    details: `${itemA.name} ${qA}, ${itemB.name} ${qB}, ${itemC.name} ${qC}, ${itemD.name} ${qD}`,
+    items: [
+      { ...itemA, qty: qA },
+      { ...itemB, qty: qB },
+      { ...itemC, qty: qC },
+      { ...itemD, qty: qD },
+    ],
+    cookingMethod: daysAgo % 2 === 0 ? 'Kukus' : 'Bakar',
+    stockAfter: 10 + (daysAgo % 20),
+    recordedBy: 'Pemilik ROKKUS',
+    note: 'Rekap penjualan harian',
+  });
+}
+
+// ============================================================================
+// Seed 60+ Hari Catatan Harian Fiktif (hari ini & beberapa tanggal kosong)
+// ============================================================================
+function buildSeedDailyNotes() {
+  const notes = [];
+
+  for (let daysAgo = 1; daysAgo <= 65; daysAgo++) {
+    if (MISSING_NOTE_DAYS_AGO.has(daysAgo)) continue;
+
+    const dateStr = getPastDate(daysAgo);
+    const isSoldOut = SOLD_OUT_DAYS_AGO.has(daysAgo);
+    const isLossDay = LOSS_DAYS_AGO.has(daysAgo);
+
+    const rotiDibawa = daysAgo === 1 ? 120 : 85 + ((daysAgo * 9) % 40);
+    const histTrx = initialTransactions.find((t) => t.date === dateStr && t.type === 'keluar');
+    const baseSold = histTrx ? histTrx.totalQty : 70 + ((daysAgo * 5) % 30);
+    const rotiTerjual =
+      daysAgo === 1
+        ? 104
+        : isSoldOut
+        ? rotiDibawa
+        : Math.min(rotiDibawa - 4, Math.max(42, baseSold + (daysAgo % 5 === 0 ? 3 : 0)));
+    const sisaRoti = Math.max(0, rotiDibawa - rotiTerjual);
+
+    let pengeluaran = [];
+    if (daysAgo === 1) {
+      pengeluaran = [
+        { keterangan: 'Gas Elpiji 3kg', kategori: 'Operasional', nominal: 22000 },
+        { keterangan: 'Es Batu Kristal', kategori: 'Operasional', nominal: 15000 },
+        { keterangan: 'Kantong Plastik Sedang', kategori: 'Kemasan', nominal: 18000 },
+      ];
+    } else if (isLossDay) {
+      pengeluaran = [
+        { keterangan: 'Restok Coklat & Selai Bulanan', kategori: 'Topping', nominal: 920000 },
+        { keterangan: 'Tepung & Bahan Adonan Pusat', kategori: 'Bahan Baku', nominal: 540000 },
+        { keterangan: 'Box Kraft Roti', kategori: 'Kemasan', nominal: 185000 },
+      ];
+    } else {
+      const exp1 = RECURRING_EXPENSES[daysAgo % RECURRING_EXPENSES.length];
+      const exp2 = RECURRING_EXPENSES[(daysAgo + 3) % RECURRING_EXPENSES.length];
+      pengeluaran = [{ ...exp1 }];
+      if (daysAgo % 2 === 1) {
+        pengeluaran.push({ ...exp2 });
+      }
+      if (daysAgo % 5 === 0) {
+        pengeluaran.push({
+          keterangan: 'Token Listrik Outlet',
+          kategori: 'Operasional',
+          nominal: 50000,
+        });
+      }
+    }
+
+    const totalPengeluaran = pengeluaran.reduce((s, e) => s + e.nominal, 0);
+
+    // Omzet realistis ~Rp14.500-15.800 per roti
+    const avgPrice = 14600 + ((daysAgo * 250) % 1400);
+    const targetOmzet =
+      daysAgo === 1
+        ? 1540000
+        : isLossDay
+        ? Math.round((rotiTerjual * 13500) / 5000) * 5000
+        : Math.round((rotiTerjual * avgPrice) / 5000) * 5000;
+
+    const modalKembalianAwal = daysAgo % 3 === 0 ? 200000 : 150000;
+    const transferRatio = 0.34 + ((daysAgo % 4) * 0.03);
+    const transfer =
+      daysAgo === 1
+        ? 610000
+        : Math.round((targetOmzet * transferRatio) / 5000) * 5000;
+    // uangCash = omzet - transfer - totalPengeluaran + modalKembalianAwal
+    // Dijaga >= modalKembalianAwal agar realistis di laci kasir
+    const rawCash = targetOmzet - transfer - totalPengeluaran + modalKembalianAwal;
+    const uangCash =
+      daysAgo === 1
+        ? 1025000
+        : Math.max(modalKembalianAwal + 25000, rawCash);
+
+    const stokBahanTerhitung =
+      daysAgo === 1
+        ? [
+            { nama: 'Beef', sisa: 2, dari: 6 },
+            { nama: 'Sosis', sisa: 3, dari: 8 },
+            { nama: 'Telur Ayam', sisa: 0, dari: 12 },
+            { nama: 'Silverqueen', sisa: 0, dari: 10 },
+            { nama: 'Keju Slice', sisa: 1, dari: 4 },
+          ]
+        : [
+            { nama: 'Beef', sisa: (daysAgo % 5) + 1, dari: 6 },
+            { nama: 'Sosis', sisa: (daysAgo % 6) + 1, dari: 8 },
+            { nama: 'Telur Ayam', sisa: daysAgo % 4 === 0 ? 0 : (daysAgo % 8) + 2, dari: 12 },
+            { nama: 'Silverqueen', sisa: daysAgo % 7 === 0 ? 0 : (daysAgo % 5) + 2, dari: 10 },
+            { nama: 'Keju Slice', sisa: (daysAgo % 3) + 1, dari: 4 },
+          ];
+
+    const barangKosong =
+      daysAgo === 1
+        ? ['Nutella', 'Plastik Cup']
+        : daysAgo % 4 === 0
+        ? [EMPTY_TAG_POOL[daysAgo % EMPTY_TAG_POOL.length]]
+        : daysAgo % 7 === 0
+        ? ['Nutella', 'Box Kraft']
+        : [];
+
+    const noted =
+      daysAgo === 1
+        ? [
+            { name: 'Coklat Crunchy', qty: 18, type: 'Terjual' },
+            { name: 'Coklat Keju', qty: 14, type: 'Terjual' },
+            { name: 'Paket Promo Malam', qty: 3, type: 'Terjual' },
+            { name: 'Telur Ayam', qty: 2, type: 'Terpakai' },
+            { name: 'Kantong Plastik Sedang', qty: 1, type: 'Perlengkapan' },
+          ]
+        : [
+            {
+              name: HISTORICAL_MENU_POOL[daysAgo % 6].name,
+              qty: 10 + (daysAgo % 12),
+              type: 'Terjual',
+            },
+            {
+              name: daysAgo % 2 === 0 ? 'Telur Mayo' : 'Beef Mayo',
+              qty: 6 + (daysAgo % 8),
+              type: 'Terjual',
+            },
+            ...(daysAgo % 3 === 0
+              ? [{ name: 'Keju Slice', qty: 2, type: 'Terpakai' }]
+              : []),
+            ...(daysAgo % 4 === 0
+              ? [{ name: 'Tisu Kemasan', qty: 1, type: 'Perlengkapan' }]
+              : []),
+          ];
+
+    notes.push({
+      id: `dn-${dateStr}`,
+      date: dateStr,
+      rotiDibawa,
+      rotiTerjual,
+      sisaRoti,
+      stokBahanTerhitung,
+      barangKosong,
+      noted,
+      pengeluaran,
+      uangCash,
+      modalKembalianAwal,
+      transfer,
+      catatan:
+        daysAgo === 1
+          ? 'Ramai menjelang malam, Silverqueen dan Telur Ayam habis saat jam tutup.'
+          : isSoldOut
+          ? 'Roti habis terjual sebelum jam 21:00.'
+          : isLossDay
+          ? 'Belanja restok besar bahan baku dan selai bulanan.'
+          : 'Operasional gerai berjalan lancar.',
+      createdBy: 'Pemilik ROKKUS',
+      updatedAt: `${dateStr}T21:15:00`,
+    });
+  }
+
+  return notes.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export const initialDailyNotes = buildSeedDailyNotes();

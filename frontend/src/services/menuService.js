@@ -37,6 +37,7 @@ export const menuService = {
         category: item.kategori,
         tag: item.penanda || null,
         todaySales,
+        harga: item.harga !== undefined && item.harga !== null ? Number(item.harga) : null,
       };
     });
   },
@@ -53,6 +54,10 @@ export const menuService = {
         stok_awal: 0,
         batas_minimum: 0,
         penanda: itemData.tag || '',
+        harga:
+          itemData.harga !== undefined && itemData.harga !== null && itemData.harga !== ''
+            ? Number(itemData.harga)
+            : null,
       }),
     });
 
@@ -63,6 +68,7 @@ export const menuService = {
       category: created.kategori,
       tag: created.penanda || null,
       todaySales: 0,
+      harga: created.harga !== undefined && created.harga !== null ? Number(created.harga) : null,
     };
   },
 
@@ -75,6 +81,10 @@ export const menuService = {
         nama_barang: itemData.name.trim(),
         kategori: itemData.category,
         penanda: itemData.tag || '',
+        harga:
+          itemData.harga !== undefined && itemData.harga !== null && itemData.harga !== ''
+            ? Number(itemData.harga)
+            : null,
       }),
     });
 
@@ -85,6 +95,7 @@ export const menuService = {
       category: updated.kategori,
       tag: updated.penanda || null,
       todaySales: 0,
+      harga: updated.harga !== undefined && updated.harga !== null ? Number(updated.harga) : null,
     };
   },
 
