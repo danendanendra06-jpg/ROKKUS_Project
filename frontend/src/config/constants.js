@@ -52,19 +52,27 @@ export const FINANCE_PERMISSIONS = {
 };
 
 export const EXPENSE_CATEGORIES = [
-  'Bahan Baku',
-  'Topping',
   'Kemasan',
   'Operasional',
   'Lainnya',
 ];
 
-export const NOTED_TYPES = ['Terjual', 'Terpakai', 'Perlengkapan'];
+export const TOPPING_EXPENSE_CATEGORY = 'Pembelian Bahan (Topping)';
 
 export const COUNTABLE_INGREDIENT_PRESETS = [
   'Beef',
   'Sosis',
   'Telur Ayam',
+  'Silverqueen',
+  'Keju Slice',
+];
+
+// Termasuk alias untuk memfilter bahan terhitung dari tabel Bahan Non-Hitung di Stok Topping
+export const COUNTABLE_INGREDIENT_ALIASES = [
+  'Beef',
+  'Sosis',
+  'Telur Ayam',
+  'Telur',
   'Silverqueen',
   'Keju Slice',
 ];

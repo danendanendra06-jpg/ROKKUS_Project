@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { dailyNoteService } from '../services/dailyNoteService';
-import { menuService } from '../services/menuService';
 import { transactionService } from '../services/transactionService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
@@ -13,7 +12,6 @@ import EmptyState from '../components/EmptyState';
 import {
   FINANCE_PERMISSIONS,
   EXPENSE_CATEGORIES,
-  NOTED_TYPES,
   COUNTABLE_INGREDIENT_PRESETS,
 } from '../config/constants';
 import { formatRupiah } from '../utils/currency';
@@ -30,24 +28,20 @@ import {
   CheckCircle2,
   Eye,
   Pencil,
-  ArrowUpRight,
   Sparkles,
   Tag,
   X,
-  Info,
+  ShoppingBag,
 } from 'lucide-react';
 
 const createEmptyForm = (dateStr) => ({
   date: dateStr,
-  rotiDibawa: '',
-  rotiTerjual: '',
   stokBahanTerhitung: COUNTABLE_INGREDIENT_PRESETS.map((nama) => ({
     nama,
     sisa: '',
     dari: '',
   })),
   barangKosong: [],
-  noted: [{ name: '', qty: '', type: 'Terjual' }],
   pengeluaran: [{ keterangan: '', kategori: 'Operasional', nominal: '' }],
   uangCash: '',
   modalKembalianAwal: '0',
@@ -57,8 +51,6 @@ const createEmptyForm = (dateStr) => ({
 
 function hasFormContent(form) {
   if (
-    form.rotiDibawa !== '' ||
-    form.rotiTerjual !== '' ||
     form.uangCash !== '' ||
     (form.modalKembalianAwal !== '' && form.modalKembalianAwal !== '0') ||
     form.transfer !== '' ||
@@ -70,19 +62,15 @@ function hasFormContent(form) {
   const hasIng = form.stokBahanTerhitung.some(
     (r) => String(r.sisa).trim() !== '' || String(r.dari).trim() !== ''
   );
-  const hasNoted = form.noted.some(
-    (n) => n.name.trim() !== '' || String(n.qty).trim() !== ''
-  );
   const hasExp = form.pengeluaran.some(
     (e) => e.keterangan.trim() !== '' || String(e.nominal).trim() !== ''
   );
-  return hasIng || hasNoted || hasExp;
+  return hasIng || hasExp;
 }
 
 export default function CatatanHarian() {
   const { user, role } = useAuth();
   const { addToast } = useToast();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const formSectionRef = useRef(null);
 
@@ -93,11 +81,9 @@ export default function CatatanHarian() {
   const [statusData, setStatusData] = useState(null);
   const [suggestions, setSuggestions] = useState({
     expenses: [],
-    notedNames: [],
     countableIngredients: COUNTABLE_INGREDIENT_PRESETS,
     barangKosongTags: [],
   });
-  const [menuItems, setMenuItems] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -124,17 +110,15 @@ export default function CatatanHarian() {
     try {
       setLoading(true);
       setError(null);
-      const [notesRes, statusRes, suggRes, menuRes, trxRes] = await Promise.all([
+      const [notesRes, statusRes, suggRes, trxRes] = await Promise.all([
         dailyNoteService.getDailyNotes(),
         dailyNoteService.getStatus(),
         dailyNoteService.getSuggestions(),
-        menuService.getMenuItems(),
         transactionService.getTransactions({ type: 'keluar', page: 1, limit: 500 }),
       ]);
       setNotes(Array.isArray(notesRes) ? notesRes : []);
       setStatusData(statusRes || null);
       if (suggRes) setSuggestions(suggRes);
-      setMenuItems(Array.isArray(menuRes) ? menuRes : []);
       setTransactions(Array.isArray(trxRes?.items) ? trxRes.items : []);
     } catch (err) {
       setError(err.message || 'Gagal memuat data. Periksa koneksi lalu coba lagi.');
@@ -180,15 +164,6 @@ export default function CatatanHarian() {
   const isDuplicateNewDate =
     Boolean(existingNoteForSelectedDate) && editingDate !== form.date;
 
-  // Menu lookup by lowercase name
-  const menuByLowerName = useMemo(() => {
-    const map = new Map();
-    menuItems.forEach((m) => {
-      map.set(m.name.trim().toLowerCase(), m);
-    });
-    return map;
-  }, [menuItems]);
-
   // Expense suggestion lookup by lowercase keterangan
   const expenseSuggestionMap = useMemo(() => {
     const map = new Map();
@@ -198,32 +173,17 @@ export default function CatatanHarian() {
     return map;
   }, [suggestions.expenses]);
 
-  // Noted matching breakdown
-  const notedAnalysis = useMemo(() => {
-    const matched = [];
-    const unmatched = [];
-    form.noted.forEach((row) => {
-      if (row.type !== 'Terjual') return;
-      const name = row.name.trim();
-      if (!name) return;
-      const menu = menuByLowerName.get(name.toLowerCase());
-      if (menu) {
-        const qtyNum = row.qty === '' || row.qty === null ? 1 : Math.max(0, Math.round(Number(row.qty) || 0));
-        if (qtyNum > 0) {
-          matched.push({ menuItemId: menu.id, name: menu.name, qty: qtyNum });
-        }
-      } else {
-        unmatched.push(name);
-      }
-    });
-    return { matched, unmatched };
-  }, [form.noted, menuByLowerName]);
+  // Roti Terjual otomatis dari transaksi Barang Keluar pada tanggal terpilih
+  const dateKeluarQty = useMemo(() => {
+    return transactions
+      .filter((t) => t.type === 'keluar' && t.date === form.date)
+      .reduce((sum, t) => sum + (Number(t.totalQty) || 0), 0);
+  }, [transactions, form.date]);
 
-  // Live metrics calculation
+  // Live metrics calculation using automatic Roti Terjual from transactions
   const liveMetrics = useMemo(() => {
     return computeNoteMetrics({
-      rotiDibawa: Number(form.rotiDibawa) || 0,
-      rotiTerjual: Number(form.rotiTerjual) || 0,
+      rotiTerjual: dateKeluarQty,
       pengeluaran: form.pengeluaran.map((e) => ({
         ...e,
         nominal: Number(e.nominal) || 0,
@@ -232,16 +192,7 @@ export default function CatatanHarian() {
       modalKembalianAwal: Number(form.modalKembalianAwal) || 0,
       transfer: Number(form.transfer) || 0,
     });
-  }, [form]);
-
-  // Total Barang Keluar on selected date for non-blocking comparison chip
-  const dateKeluarQty = useMemo(() => {
-    return transactions
-      .filter((t) => t.type === 'keluar' && t.date === form.date)
-      .reduce((sum, t) => sum + (Number(t.totalQty) || 0), 0);
-  }, [transactions, form.date]);
-
-  const selisihKeluar = (Number(form.rotiTerjual) || 0) - dateKeluarQty;
+  }, [form, dateKeluarQty]);
 
   const loadNoteIntoForm = (note) => {
     if (!note) return;
@@ -251,8 +202,6 @@ export default function CatatanHarian() {
     setServerError('');
     setForm({
       date: note.date,
-      rotiDibawa: String(note.rotiDibawa ?? ''),
-      rotiTerjual: String(note.rotiTerjual ?? ''),
       stokBahanTerhitung:
         note.stokBahanTerhitung && note.stokBahanTerhitung.length > 0
           ? note.stokBahanTerhitung.map((r) => ({
@@ -262,19 +211,11 @@ export default function CatatanHarian() {
             }))
           : [{ nama: '', sisa: '', dari: '' }],
       barangKosong: Array.isArray(note.barangKosong) ? [...note.barangKosong] : [],
-      noted:
-        note.noted && note.noted.length > 0
-          ? note.noted.map((n) => ({
-              name: n.name || '',
-              qty: n.qty !== null && n.qty !== undefined ? String(n.qty) : '',
-              type: n.type || 'Terjual',
-            }))
-          : [{ name: '', qty: '', type: 'Terjual' }],
       pengeluaran:
         note.pengeluaran && note.pengeluaran.length > 0
           ? note.pengeluaran.map((e) => ({
               keterangan: e.keterangan || '',
-              kategori: e.kategori || 'Operasional',
+              kategori: EXPENSE_CATEGORIES.includes(e.kategori) ? e.kategori : 'Operasional',
               nominal: String(e.nominal ?? ''),
             }))
           : [{ keterangan: '', kategori: 'Operasional', nominal: '' }],
@@ -295,14 +236,12 @@ export default function CatatanHarian() {
     formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Feature: Salin dari catatan terakhir
+  // Feature: Salin dari catatan terakhir (hanya struktur bahan terhitung & label pengeluaran operasional)
   const executeCopyFromLastNote = () => {
     if (!latestNote) return;
     setConfirmCopyOpen(false);
     setForm((prev) => ({
       ...prev,
-      rotiDibawa: String(latestNote.rotiDibawa ?? ''),
-      rotiTerjual: '',
       stokBahanTerhitung:
         latestNote.stokBahanTerhitung && latestNote.stokBahanTerhitung.length > 0
           ? latestNote.stokBahanTerhitung.map((r) => ({
@@ -312,19 +251,11 @@ export default function CatatanHarian() {
             }))
           : [{ nama: '', sisa: '', dari: '' }],
       barangKosong: [],
-      noted:
-        latestNote.noted && latestNote.noted.length > 0
-          ? latestNote.noted.map((n) => ({
-              name: n.name || '',
-              qty: '',
-              type: n.type || 'Terjual',
-            }))
-          : [{ name: '', qty: '', type: 'Terjual' }],
       pengeluaran:
         latestNote.pengeluaran && latestNote.pengeluaran.length > 0
           ? latestNote.pengeluaran.map((e) => ({
               keterangan: e.keterangan || '',
-              kategori: e.kategori || 'Operasional',
+              kategori: EXPENSE_CATEGORIES.includes(e.kategori) ? e.kategori : 'Operasional',
               nominal: '',
             }))
           : [{ keterangan: '', kategori: 'Operasional', nominal: '' }],
@@ -383,18 +314,6 @@ export default function CatatanHarian() {
       errors.date = 'Catatan untuk tanggal ini sudah ada. Buka untuk mengubah.';
     }
 
-    const dibawa = Number(form.rotiDibawa);
-    if (form.rotiDibawa === '' || !Number.isInteger(dibawa) || dibawa < 0) {
-      errors.rotiDibawa = 'Roti dibawa wajib berupa bilangan bulat 0 atau lebih.';
-    }
-
-    const terjual = Number(form.rotiTerjual);
-    if (form.rotiTerjual === '' || !Number.isInteger(terjual) || terjual < 0) {
-      errors.rotiTerjual = 'Roti terjual wajib berupa bilangan bulat 0 atau lebih.';
-    } else if (Number.isInteger(dibawa) && terjual > dibawa) {
-      errors.rotiTerjual = 'Roti terjual tidak boleh melebihi jumlah roti dibawa.';
-    }
-
     // Stok Bahan Terhitung validation
     const ingErrors = {};
     form.stokBahanTerhitung.forEach((row, idx) => {
@@ -423,24 +342,7 @@ export default function CatatanHarian() {
     });
     if (Object.keys(ingErrors).length > 0) errors.stokBahan = ingErrors;
 
-    // Noted validation (qty opsional, tapi jika diisi harus integer >= 0; tidak wajib sama dengan Roti Terjual)
-    const notedErrors = {};
-    form.noted.forEach((row, idx) => {
-      const hasQty = String(row.qty).trim() !== '';
-      if (hasQty && !row.name.trim()) {
-        notedErrors[idx] = 'Nama item Noted wajib diisi jika jumlah diisi.';
-        return;
-      }
-      if (hasQty) {
-        const q = Number(row.qty);
-        if (!Number.isInteger(q) || q < 0) {
-          notedErrors[idx] = 'Jumlah harus bilangan bulat 0 atau lebih.';
-        }
-      }
-    });
-    if (Object.keys(notedErrors).length > 0) errors.noted = notedErrors;
-
-    // Pengeluaran validation
+    // Pengeluaran operasional validation
     const expErrors = {};
     form.pengeluaran.forEach((row, idx) => {
       const hasKet = row.keterangan.trim() !== '';
@@ -485,8 +387,6 @@ export default function CatatanHarian() {
 
     const payload = {
       date: form.date,
-      rotiDibawa: Number(form.rotiDibawa) || 0,
-      rotiTerjual: Number(form.rotiTerjual) || 0,
       stokBahanTerhitung: form.stokBahanTerhitung
         .filter((r) => r.nama.trim())
         .map((r) => ({
@@ -495,18 +395,11 @@ export default function CatatanHarian() {
           dari: Number(r.dari) || 0,
         })),
       barangKosong: form.barangKosong,
-      noted: form.noted
-        .filter((n) => n.name.trim())
-        .map((n) => ({
-          name: n.name.trim(),
-          qty: String(n.qty).trim() !== '' ? Number(n.qty) : null,
-          type: n.type || 'Terjual',
-        })),
       pengeluaran: form.pengeluaran
         .filter((ex) => ex.keterangan.trim())
         .map((ex) => ({
           keterangan: ex.keterangan.trim(),
-          kategori: ex.kategori || 'Lainnya',
+          kategori: EXPENSE_CATEGORIES.includes(ex.kategori) ? ex.kategori : 'Operasional',
           nominal: Number(ex.nominal) || 0,
         })),
       uangCash: Number(form.uangCash) || 0,
@@ -537,36 +430,11 @@ export default function CatatanHarian() {
     }
   };
 
-  // Navigate to Catat Transaksi pre-filled from Noted (hanya jenis === "Terjual" & cocok menu)
-  const handleCreateTransactionFromNoted = () => {
-    if (notedAnalysis.matched.length === 0) {
-      addToast(
-        'Belum ada baris Noted berjenis "Terjual" yang cocok dengan daftar menu.',
-        'info'
-      );
-      return;
-    }
-    const aggregated = {};
-    notedAnalysis.matched.forEach((m) => {
-      aggregated[m.menuItemId] = (aggregated[m.menuItemId] || 0) + m.qty;
-    });
-    navigate('/catat-transaksi', {
-      state: {
-        prefillKeluar: {
-          date: form.date || todayStr,
-          quantities: aggregated,
-          source: 'noted',
-        },
-      },
-    });
-  };
-
   // Combine 30-day completeness rows with older notes for the history list
   const historyRows = useMemo(() => {
     const last30Days = statusData?.days || [];
     const last30Set = new Set(last30Days.map((d) => d.date));
 
-    // Recent 30 days (newest first, including missing dates)
     const recentRows = [...last30Days]
       .sort((a, b) => b.date.localeCompare(a.date))
       .map((d) => {
@@ -579,7 +447,6 @@ export default function CatatanHarian() {
         };
       });
 
-    // Older recorded notes (>30 days ago)
     const olderRows = notes
       .filter((n) => !last30Set.has(n.date))
       .map((n) => ({
@@ -628,9 +495,6 @@ export default function CatatanHarian() {
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Operasional Tutup Toko
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/20 text-brand-dark border border-brand-accent/30">
-              Fitur usulan
-            </span>
             {!canEdit && (
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                 View-Only
@@ -643,7 +507,7 @@ export default function CatatanHarian() {
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {canEdit
-              ? 'Rekap penjualan roti, pemakaian bahan terhitung, pengeluaran belanja, dan uang kas harian'
+              ? 'Pencatatan ringkas tutup toko: setoran pembayaran, sisa bahan terhitung, dan pengeluaran operasional non-bahan'
               : 'Daftar riwayat & rincian catatan tutup toko harian gerai'}
           </p>
         </div>
@@ -686,7 +550,7 @@ export default function CatatanHarian() {
                   : 'Isi Catatan Harian Baru'}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Semua nominal dalam Rupiah bulat. Kolom bertanda * wajib diisi.
+                Penjualan roti otomatis ditarik dari transaksi Barang Keluar. Kolom bertanda * wajib diisi.
               </p>
             </div>
 
@@ -728,11 +592,6 @@ export default function CatatanHarian() {
               <option key={name} value={name} />
             ))}
           </datalist>
-          <datalist id="datalist-noted-names">
-            {suggestions.notedNames.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
           <datalist id="datalist-expense-desc">
             {(suggestions.expenses || []).map((exp) => (
               <option key={exp.keterangan} value={exp.keterangan} />
@@ -740,27 +599,25 @@ export default function CatatanHarian() {
           </datalist>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-7">
-            {/* 1. Tanggal & Ringkasan Roti */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* 1. Tanggal & Read-only Roti Terjual from Transactions */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                   Tanggal <span className="text-red-500">*</span>
                 </label>
-                <div className="relative">
-                  <input
-                    type="date"
-                    value={form.date}
-                    max={todayStr}
-                    disabled={Boolean(editingDate)}
-                    onChange={(e) => {
-                      setForm((prev) => ({ ...prev, date: e.target.value }));
-                      setFieldErrors((prev) => ({ ...prev, date: undefined }));
-                    }}
-                    className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-light disabled:bg-slate-100 ${
-                      fieldErrors.date ? 'border-red-400 bg-red-50/30' : 'border-slate-200 bg-slate-50/50'
-                    }`}
-                  />
-                </div>
+                <input
+                  type="date"
+                  value={form.date}
+                  max={todayStr}
+                  disabled={Boolean(editingDate)}
+                  onChange={(e) => {
+                    setForm((prev) => ({ ...prev, date: e.target.value }));
+                    setFieldErrors((prev) => ({ ...prev, date: undefined }));
+                  }}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-light disabled:bg-slate-100 ${
+                    fieldErrors.date ? 'border-red-400 bg-red-50/30' : 'border-slate-200 bg-slate-50/50'
+                  }`}
+                />
                 {fieldErrors.date && (
                   <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.date}</p>
                 )}
@@ -781,89 +638,314 @@ export default function CatatanHarian() {
                 )}
               </div>
 
+              {/* Read-only automatic Roti Terjual summary chip */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Roti Dibawa (pcs) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={form.rotiDibawa}
-                  onChange={(e) => {
-                    setForm((prev) => ({ ...prev, rotiDibawa: e.target.value }));
-                    setFieldErrors((prev) => ({ ...prev, rotiDibawa: undefined }));
-                  }}
-                  placeholder="Contoh: 120"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light ${copiedRingClass} ${
-                    fieldErrors.rotiDibawa ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
-                  }`}
-                />
-                {fieldErrors.rotiDibawa && (
-                  <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.rotiDibawa}</p>
-                )}
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Roti Terjual (Otomatis dari Transaksi)
+                </span>
+                <div className="px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-emerald-900">
+                    <ShoppingBag className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span className="text-xs font-semibold">
+                      Total Barang Keluar pada {formatDateIndo(form.date)}
+                    </span>
+                  </div>
+                  <span className="text-base font-black text-emerald-800 tabular-nums shrink-0">
+                    {dateKeluarQty} pcs
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Diambil otomatis dari menu Catat Transaksi sehingga tidak perlu diinput ulang.
+                </p>
               </div>
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Roti Terjual (pcs) <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={form.rotiTerjual}
-                  onChange={(e) => {
-                    setForm((prev) => ({ ...prev, rotiTerjual: e.target.value }));
-                    setFieldErrors((prev) => ({ ...prev, rotiTerjual: undefined }));
-                  }}
-                  placeholder="Contoh: 104"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light ${
-                    fieldErrors.rotiTerjual ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
-                  }`}
-                />
-                {fieldErrors.rotiTerjual && (
-                  <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.rotiTerjual}</p>
-                )}
-              </div>
+            {/* 2. Setoran Pembayaran */}
+            <div className="space-y-4 pt-2 border-t border-slate-100">
+              <h3 className="text-sm font-bold text-slate-800">Setoran Pembayaran</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Uang Cash (Rp) <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                      Rp
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={form.uangCash}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, uangCash: e.target.value }));
+                        setFieldErrors((prev) => ({ ...prev, uangCash: undefined }));
+                      }}
+                      placeholder="Contoh: 1025000"
+                      className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light ${
+                        fieldErrors.uangCash ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
+                      }`}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                    Uang cash = tunai yang tersisa setelah belanja operasional (termasuk uang untuk kembalian)
+                  </p>
+                  {fieldErrors.uangCash && (
+                    <p className="text-xs text-red-600 font-medium mt-1">
+                      {fieldErrors.uangCash}
+                    </p>
+                  )}
+                </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Sisa Roti (Otomatis)
-                </label>
-                <div className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-black text-slate-800 tabular-nums">
-                  {liveMetrics.sisaRoti} pcs
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Modal Kembalian Awal (Opsional)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                      Rp
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={form.modalKembalianAwal}
+                      onChange={(e) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          modalKembalianAwal: e.target.value,
+                        }));
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          modalKembalianAwal: undefined,
+                        }));
+                      }}
+                      placeholder="0"
+                      className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light ${
+                        fieldErrors.modalKembalianAwal
+                          ? 'border-red-400 bg-red-50/30'
+                          : 'border-slate-200'
+                      }`}
+                    />
+                  </div>
+                  {fieldErrors.modalKembalianAwal && (
+                    <p className="text-xs text-red-600 font-medium mt-1">
+                      {fieldErrors.modalKembalianAwal}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Transfer (QRIS) (Rp)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                      Rp
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={form.transfer}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, transfer: e.target.value }));
+                        setFieldErrors((prev) => ({ ...prev, transfer: undefined }));
+                      }}
+                      placeholder="0"
+                      className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light ${
+                        fieldErrors.transfer ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
+                      }`}
+                    />
+                  </div>
+                  {fieldErrors.transfer && (
+                    <p className="text-xs text-red-600 font-medium mt-1">
+                      {fieldErrors.transfer}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Non-blocking info chip comparing Roti Terjual vs Barang Keluar */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
-                  selisihKeluar === 0
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-amber-50 text-amber-900 border-amber-200'
-                }`}
-              >
-                <Info className="w-3.5 h-3.5 shrink-0" />
-                <span>
-                  {selisihKeluar === 0
-                    ? `Sesuai dengan transaksi barang keluar (${dateKeluarQty} pcs)`
-                    : `Selisih ${Math.abs(selisihKeluar)} pcs dengan transaksi barang keluar (Catatan: ${
-                        Number(form.rotiTerjual) || 0
-                      } pcs vs Barang Keluar: ${dateKeluarQty} pcs)`}
-                </span>
+            {/* 3. Pengeluaran Operasional (Non-Bahan) */}
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    Pengeluaran Operasional (Non-Bahan)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Catat pengeluaran operasional non-bahan seperti plastik, gas, tisu, atau parkir. Pembelian bahan topping dicatat di menu Stok Topping.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      pengeluaran: [
+                        ...prev.pengeluaran,
+                        { keterangan: '', kategori: 'Operasional', nominal: '' },
+                      ],
+                    }))
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-cream hover:bg-brand-light/20 text-brand-dark text-xs font-bold self-start sm:self-auto shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah Pengeluaran</span>
+                </button>
+              </div>
+
+              <div className="space-y-2.5">
+                {form.pengeluaran.map((row, idx) => {
+                  const matchedSugg = expenseSuggestionMap.get(
+                    row.keterangan.trim().toLowerCase()
+                  );
+                  return (
+                    <div key={idx} className="space-y-1.5">
+                      <div className="grid grid-cols-12 gap-2 items-center">
+                        <div className="col-span-12 sm:col-span-5">
+                          <input
+                            type="text"
+                            list="datalist-expense-desc"
+                            value={row.keterangan}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const sugg = expenseSuggestionMap.get(val.trim().toLowerCase());
+                              const suggestedCat =
+                                sugg?.lastKategori && EXPENSE_CATEGORIES.includes(sugg.lastKategori)
+                                  ? sugg.lastKategori
+                                  : null;
+                              setForm((prev) => {
+                                const next = [...prev.pengeluaran];
+                                next[idx] = {
+                                  ...next[idx],
+                                  keterangan: val,
+                                  kategori: suggestedCat || next[idx].kategori,
+                                };
+                                return { ...prev, pengeluaran: next };
+                              });
+                            }}
+                            placeholder="Keterangan (mis. Es Batu Kristal, Gas Elpiji)"
+                            className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light ${copiedRingClass}`}
+                          />
+                        </div>
+                        <div className="col-span-5 sm:col-span-3">
+                          <select
+                            value={row.kategori}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setForm((prev) => {
+                                const next = [...prev.pengeluaran];
+                                next[idx] = { ...next[idx], kategori: val };
+                                return { ...prev, pengeluaran: next };
+                              });
+                            }}
+                            className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brand-light ${copiedRingClass}`}
+                          >
+                            {EXPENSE_CATEGORIES.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="col-span-5 sm:col-span-3 relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                            Rp
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={row.nominal}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setForm((prev) => {
+                                const next = [...prev.pengeluaran];
+                                next[idx] = { ...next[idx], nominal: val };
+                                return { ...prev, pengeluaran: next };
+                              });
+                            }}
+                            placeholder="0"
+                            className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light"
+                          />
+                        </div>
+                        <div className="col-span-2 sm:col-span-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                pengeluaran:
+                                  prev.pengeluaran.length > 1
+                                    ? prev.pengeluaran.filter((_, i) => i !== idx)
+                                    : [{ keterangan: '', kategori: 'Operasional', nominal: '' }],
+                              }))
+                            }
+                            className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50"
+                            title="Hapus baris"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {matchedSugg && matchedSugg.lastNominal > 0 && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm((prev) => {
+                                const next = [...prev.pengeluaran];
+                                const validCat = EXPENSE_CATEGORIES.includes(
+                                  matchedSugg.lastKategori
+                                )
+                                  ? matchedSugg.lastKategori
+                                  : next[idx].kategori;
+                                next[idx] = {
+                                  ...next[idx],
+                                  nominal: String(matchedSugg.lastNominal),
+                                  kategori: validCat,
+                                };
+                                return { ...prev, pengeluaran: next };
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-cream hover:bg-brand-light/25 text-brand-dark text-[11px] font-bold border border-brand-accent/30 transition-colors"
+                          >
+                            <Sparkles className="w-3 h-3 text-brand-accent" />
+                            <span>Biasanya {formatRupiah(matchedSugg.lastNominal)}</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {fieldErrors.pengeluaran?.[idx] && (
+                        <p className="text-xs text-red-600 font-medium">
+                          {fieldErrors.pengeluaran[idx]}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex justify-end">
+                <div className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
+                  Total Pengeluaran Operasional:{' '}
+                  <span className="text-red-700 tabular-nums ml-1">
+                    {formatRupiah(liveMetrics.totalPengeluaran)}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* 2. Stok Bahan Terhitung */}
+            {/* 4. Stok Bahan Terhitung */}
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">Stok Bahan Terhitung</h3>
                   <p className="text-xs text-slate-500">
-                    Catat sisa bahan baku terhitung dibandingkan jumlah awal (Dari).
+                    Catat sisa bahan terhitung dibandingkan jumlah awal (Dari).
                   </p>
                 </div>
                 <button
@@ -970,7 +1052,7 @@ export default function CatatanHarian() {
               </div>
             </div>
 
-            {/* 3. Barang Kosong (Tag Input) */}
+            {/* 5. Barang Kosong (Tag Input) */}
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <div>
                 <h3 className="text-sm font-bold text-slate-800">Barang Kosong</h3>
@@ -1002,7 +1084,6 @@ export default function CatatanHarian() {
                 </button>
               </div>
 
-              {/* Selected tags */}
               {form.barangKosong.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {form.barangKosong.map((tag) => (
@@ -1025,7 +1106,6 @@ export default function CatatanHarian() {
                 </div>
               )}
 
-              {/* Suggested tags */}
               {suggestions.barangKosongTags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="text-slate-400 font-semibold mr-1">Sering kosong:</span>
@@ -1046,409 +1126,11 @@ export default function CatatanHarian() {
               )}
             </div>
 
-            {/* 4. Noted */}
-            <div className="space-y-3 pt-2 border-t border-slate-100">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-800">Noted</h3>
-                  <p className="text-xs text-slate-500">
-                    Catatan bebas varian terjual, bahan terpakai, atau perlengkapan. Total Noted tidak harus sama dengan Roti Terjual.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      noted: [...prev.noted, { name: '', qty: '', type: 'Terjual' }],
-                    }))
-                  }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-cream hover:bg-brand-light/20 text-brand-dark text-xs font-bold self-start sm:self-auto"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Tambah Baris Noted</span>
-                </button>
-              </div>
-
-              <div className="space-y-2.5">
-                {form.noted.map((row, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <div className="grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-12 sm:col-span-5">
-                        <input
-                          type="text"
-                          list="datalist-noted-names"
-                          value={row.name}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setForm((prev) => {
-                              const next = [...prev.noted];
-                              next[idx] = { ...next[idx], name: val };
-                              return { ...prev, noted: next };
-                            });
-                          }}
-                          placeholder="Nama menu / catatan (mis. Coklat Crunchy)"
-                          className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light ${copiedRingClass}`}
-                        />
-                      </div>
-                      <div className="col-span-5 sm:col-span-3">
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={row.qty}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setForm((prev) => {
-                              const next = [...prev.noted];
-                              next[idx] = { ...next[idx], qty: val };
-                              return { ...prev, noted: next };
-                            });
-                          }}
-                          placeholder="Jumlah (opsional)"
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light"
-                        />
-                      </div>
-                      <div className="col-span-5 sm:col-span-3">
-                        <select
-                          value={row.type}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setForm((prev) => {
-                              const next = [...prev.noted];
-                              next[idx] = { ...next[idx], type: val };
-                              return { ...prev, noted: next };
-                            });
-                          }}
-                          className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brand-light ${copiedRingClass}`}
-                        >
-                          {NOTED_TYPES.map((t) => (
-                            <option key={t} value={t}>
-                              {t}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="col-span-2 sm:col-span-1 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setForm((prev) => ({
-                              ...prev,
-                              noted:
-                                prev.noted.length > 1
-                                  ? prev.noted.filter((_, i) => i !== idx)
-                                  : [{ name: '', qty: '', type: 'Terjual' }],
-                            }))
-                          }
-                          className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50"
-                          title="Hapus baris"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                    {fieldErrors.noted?.[idx] && (
-                      <p className="text-xs text-red-600 font-medium">
-                        {fieldErrors.noted[idx]}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={handleCreateTransactionFromNoted}
-                  disabled={notedAnalysis.matched.length === 0}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-dark hover:bg-brand-darkHover disabled:opacity-40 text-white text-xs font-bold transition-all self-start"
-                >
-                  <ArrowUpRight className="w-4 h-4 text-brand-light" />
-                  <span>Buat transaksi Barang Keluar dari Noted</span>
-                </button>
-
-                {notedAnalysis.unmatched.length > 0 && (
-                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
-                    Belum cocok dengan menu: <strong>{notedAnalysis.unmatched.join(', ')}</strong>
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* 5. Pengeluaran */}
-            <div className="space-y-3 pt-2 border-t border-slate-100">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-800">Pengeluaran / Belanja Harian</h3>
-                  <p className="text-xs text-slate-500">
-                    Catat pengeluaran operasional harian (pilih saran untuk mengisi nominal terakhir).
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      pengeluaran: [
-                        ...prev.pengeluaran,
-                        { keterangan: '', kategori: 'Operasional', nominal: '' },
-                      ],
-                    }))
-                  }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-cream hover:bg-brand-light/20 text-brand-dark text-xs font-bold self-start sm:self-auto"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Tambah Pengeluaran</span>
-                </button>
-              </div>
-
-              <div className="space-y-2.5">
-                {form.pengeluaran.map((row, idx) => {
-                  const matchedSugg = expenseSuggestionMap.get(
-                    row.keterangan.trim().toLowerCase()
-                  );
-                  return (
-                    <div key={idx} className="space-y-1.5">
-                      <div className="grid grid-cols-12 gap-2 items-center">
-                        <div className="col-span-12 sm:col-span-5">
-                          <input
-                            type="text"
-                            list="datalist-expense-desc"
-                            value={row.keterangan}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              const sugg = expenseSuggestionMap.get(val.trim().toLowerCase());
-                              setForm((prev) => {
-                                const next = [...prev.pengeluaran];
-                                next[idx] = {
-                                  ...next[idx],
-                                  keterangan: val,
-                                  kategori: sugg?.lastKategori || next[idx].kategori,
-                                };
-                                return { ...prev, pengeluaran: next };
-                              });
-                            }}
-                            placeholder="Keterangan (mis. Es Batu Kristal)"
-                            className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light ${copiedRingClass}`}
-                          />
-                        </div>
-                        <div className="col-span-5 sm:col-span-3">
-                          <select
-                            value={row.kategori}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setForm((prev) => {
-                                const next = [...prev.pengeluaran];
-                                next[idx] = { ...next[idx], kategori: val };
-                                return { ...prev, pengeluaran: next };
-                              });
-                            }}
-                            className={`w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-brand-light ${copiedRingClass}`}
-                          >
-                            {EXPENSE_CATEGORIES.map((c) => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="col-span-5 sm:col-span-3 relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                            Rp
-                          </span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={row.nominal}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setForm((prev) => {
-                                const next = [...prev.pengeluaran];
-                                next[idx] = { ...next[idx], nominal: val };
-                                return { ...prev, pengeluaran: next };
-                              });
-                            }}
-                            placeholder="0"
-                            className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light"
-                          />
-                        </div>
-                        <div className="col-span-2 sm:col-span-1 flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                pengeluaran:
-                                  prev.pengeluaran.length > 1
-                                    ? prev.pengeluaran.filter((_, i) => i !== idx)
-                                    : [{ keterangan: '', kategori: 'Operasional', nominal: '' }],
-                              }))
-                            }
-                            className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50"
-                            title="Hapus baris"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {matchedSugg && matchedSugg.lastNominal > 0 && (
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => {
-                                const next = [...prev.pengeluaran];
-                                next[idx] = {
-                                  ...next[idx],
-                                  nominal: String(matchedSugg.lastNominal),
-                                  kategori: matchedSugg.lastKategori || next[idx].kategori,
-                                };
-                                return { ...prev, pengeluaran: next };
-                              })
-                            }
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-cream hover:bg-brand-light/25 text-brand-dark text-[11px] font-bold border border-brand-accent/30 transition-colors"
-                          >
-                            <Sparkles className="w-3 h-3 text-brand-accent" />
-                            <span>Biasanya {formatRupiah(matchedSugg.lastNominal)}</span>
-                          </button>
-                        </div>
-                      )}
-
-                      {fieldErrors.pengeluaran?.[idx] && (
-                        <p className="text-xs text-red-600 font-medium">
-                          {fieldErrors.pengeluaran[idx]}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex justify-end">
-                <div className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
-                  Total Pengeluaran:{' '}
-                  <span className="text-red-700 tabular-nums ml-1">
-                    {formatRupiah(liveMetrics.totalPengeluaran)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* 6. Pembayaran */}
-            <div className="space-y-4 pt-2 border-t border-slate-100">
-              <h3 className="text-sm font-bold text-slate-800">Pembayaran</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Uang Cash (Rp) <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                      Rp
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={form.uangCash}
-                      onChange={(e) => {
-                        setForm((prev) => ({ ...prev, uangCash: e.target.value }));
-                        setFieldErrors((prev) => ({ ...prev, uangCash: undefined }));
-                      }}
-                      placeholder="Contoh: 1025000"
-                      className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light ${
-                        fieldErrors.uangCash ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
-                      }`}
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                    Uang cash = tunai yang tersisa setelah belanja (termasuk uang untuk kembalian)
-                  </p>
-                  {fieldErrors.uangCash && (
-                    <p className="text-xs text-red-600 font-medium mt-1">
-                      {fieldErrors.uangCash}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Modal Kembalian Awal (Opsional)
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                      Rp
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={form.modalKembalianAwal}
-                      onChange={(e) => {
-                        setForm((prev) => ({
-                          ...prev,
-                          modalKembalianAwal: e.target.value,
-                        }));
-                        setFieldErrors((prev) => ({
-                          ...prev,
-                          modalKembalianAwal: undefined,
-                        }));
-                      }}
-                      placeholder="0"
-                      className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light ${
-                        fieldErrors.modalKembalianAwal
-                          ? 'border-red-400 bg-red-50/30'
-                          : 'border-slate-200'
-                      }`}
-                    />
-                  </div>
-                  {fieldErrors.modalKembalianAwal && (
-                    <p className="text-xs text-red-600 font-medium mt-1">
-                      {fieldErrors.modalKembalianAwal}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Transfer (QRIS) (Rp)
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                      Rp
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={form.transfer}
-                      onChange={(e) => {
-                        setForm((prev) => ({ ...prev, transfer: e.target.value }));
-                        setFieldErrors((prev) => ({ ...prev, transfer: undefined }));
-                      }}
-                      placeholder="0"
-                      className={`w-full pl-9 pr-3.5 py-2.5 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-light ${
-                        fieldErrors.transfer ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
-                      }`}
-                    />
-                  </div>
-                  {fieldErrors.transfer && (
-                    <p className="text-xs text-red-600 font-medium mt-1">
-                      {fieldErrors.transfer}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* 7. Catatan & Live Summary Box */}
+            {/* 6. Catatan Singkat & Live Summary Box */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2 border-t border-slate-100">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Catatan Tambahan (Opsional)
+                  Catatan Singkat (Opsional)
                 </label>
                 <textarea
                   rows="3"
@@ -1473,14 +1155,16 @@ export default function CatatanHarian() {
                     </span>
                   </div>
                   <div>
-                    <span className="text-xs text-slate-500 block">Rata-rata per Roti</span>
+                    <span className="text-xs text-slate-500 block">
+                      Rata-rata per Roti ({dateKeluarQty} pcs)
+                    </span>
                     <span className="text-xl font-extrabold text-slate-800 tabular-nums">
                       {formatRupiah(liveMetrics.rataRataPerRoti)}
                     </span>
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-400">
-                  Rumus: (Uang Cash - Modal Kembalian) + Transfer (QRIS) + Total Pengeluaran
+                  Rumus: (Uang Cash - Modal Kembalian) + Transfer (QRIS) + Pengeluaran Operasional
                 </p>
               </div>
             </div>
@@ -1562,7 +1246,7 @@ export default function CatatanHarian() {
                   <th className="py-3.5 px-4">Tanggal</th>
                   <th className="py-3.5 px-4 text-right">Roti Terjual</th>
                   <th className="py-3.5 px-4 text-right">Omzet</th>
-                  <th className="py-3.5 px-4 text-right">Pengeluaran</th>
+                  <th className="py-3.5 px-4 text-right">Pengeluaran Ops</th>
                   <th className="py-3.5 px-4 text-right">Estimasi Laba</th>
                   <th className="py-3.5 px-4 text-center">Aksi</th>
                 </tr>
@@ -1684,7 +1368,7 @@ export default function CatatanHarian() {
         title="Salin dari Catatan Terakhir?"
         message={`Sebagian kolom sudah terisi. Menyalin struktur dari catatan ${
           latestNote ? formatDateIndo(latestNote.date) : 'terakhir'
-        } akan mengganti daftar bahan, pengeluaran, Noted, dan Roti Dibawa saat ini.`}
+        } akan mengganti daftar bahan terhitung dan label pengeluaran operasional saat ini.`}
         confirmText="Salin Sekarang"
         cancelText="Batal"
       />

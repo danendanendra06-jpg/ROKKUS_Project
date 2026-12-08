@@ -67,13 +67,12 @@ export function calculateMargin(estimasiLaba, omzet) {
 export function computeNoteMetrics(note) {
   if (!note) {
     return {
-      rotiDibawa: 0,
       rotiTerjual: 0,
-      sisaRoti: 0,
       totalPengeluaran: 0,
       uangCash: 0,
       modalKembalianAwal: 0,
       kasTunaiBersih: 0,
+      tunaiOmzet: 0,
       transfer: 0,
       omzet: 0,
       rataRataPerRoti: 0,
@@ -82,9 +81,7 @@ export function computeNoteMetrics(note) {
     };
   }
 
-  const rotiDibawa = Number(note.rotiDibawa) || 0;
   const rotiTerjual = Number(note.rotiTerjual) || 0;
-  const sisaRoti = Math.max(0, rotiDibawa - rotiTerjual);
   const totalPengeluaran = calculateTotalExpenses(note.pengeluaran);
   const uangCash = Number(note.uangCash) || 0;
   const modalKembalianAwal = Number(note.modalKembalianAwal) || 0;
@@ -108,9 +105,7 @@ export function computeNoteMetrics(note) {
   const margin = calculateMargin(estimasiLaba, omzet);
 
   return {
-    rotiDibawa,
     rotiTerjual,
-    sisaRoti,
     totalPengeluaran,
     uangCash,
     modalKembalianAwal,

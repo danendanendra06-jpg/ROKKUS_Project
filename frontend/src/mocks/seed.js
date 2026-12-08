@@ -65,9 +65,10 @@ export const initialToppings = [
     name: 'Coklat',
     status: 'Aman',
     purchases: [
-      { id: 'tp-101', date: getPastDate(15), qty: 5, unit: 'kg', recordedBy: 'Budi Santoso' },
-      { id: 'tp-102', date: getPastDate(7), qty: 5, unit: 'kg', recordedBy: 'Budi Santoso' },
-      { id: 'tp-103', date: getPastDate(1), qty: 5, unit: 'kg', recordedBy: 'Budi Santoso' },
+      { id: 'tp-100', date: getPastDate(42), qty: 5, unit: 'kg', hargaBeli: 285000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-101', date: getPastDate(15), qty: 5, unit: 'kg', hargaBeli: 290000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-102', date: getPastDate(7), qty: 5, unit: 'kg', hargaBeli: 290000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-103', date: getPastDate(1), qty: 5, unit: 'kg', hargaBeli: 295000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -75,8 +76,9 @@ export const initialToppings = [
     name: 'Keju Parut',
     status: 'Hampir Habis',
     purchases: [
-      { id: 'tp-201', date: getPastDate(12), qty: 4, unit: 'kg', recordedBy: 'Budi Santoso' },
-      { id: 'tp-202', date: getPastDate(4), qty: 4, unit: 'kg', recordedBy: 'Budi Santoso' },
+      { id: 'tp-200', date: getPastDate(39), qty: 4, unit: 'kg', hargaBeli: 240000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-201', date: getPastDate(12), qty: 4, unit: 'kg', hargaBeli: 245000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-202', date: getPastDate(4), qty: 4, unit: 'kg', hargaBeli: 248000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -84,9 +86,10 @@ export const initialToppings = [
     name: 'Keju Slice',
     status: 'Aman',
     purchases: [
-      { id: 'tp-301', date: getPastDate(18), qty: 6, unit: 'pack', recordedBy: 'Budi Santoso' },
-      { id: 'tp-302', date: getPastDate(9), qty: 6, unit: 'pack', recordedBy: 'Budi Santoso' },
-      { id: 'tp-303', date: getPastDate(2), qty: 6, unit: 'pack', recordedBy: 'Budi Santoso' },
+      { id: 'tp-300', date: getPastDate(35), qty: 6, unit: 'pack', hargaBeli: 132000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-301', date: getPastDate(18), qty: 6, unit: 'pack', hargaBeli: 135000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-302', date: getPastDate(9), qty: 6, unit: 'pack', hargaBeli: 135000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-303', date: getPastDate(2), qty: 6, unit: 'pack', hargaBeli: 138000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -94,8 +97,9 @@ export const initialToppings = [
     name: 'Nutella',
     status: 'Habis',
     purchases: [
-      { id: 'tp-401', date: getPastDate(20), qty: 3, unit: 'toples', recordedBy: 'Budi Santoso' },
-      { id: 'tp-402', date: getPastDate(8), qty: 2, unit: 'toples', recordedBy: 'Budi Santoso' },
+      { id: 'tp-400', date: getPastDate(45), qty: 3, unit: 'toples', hargaBeli: 255000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-401', date: getPastDate(20), qty: 3, unit: 'toples', hargaBeli: 264000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-402', date: getPastDate(8), qty: 2, unit: 'toples', hargaBeli: 178000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -103,8 +107,9 @@ export const initialToppings = [
     name: 'Silverqueen',
     status: 'Aman',
     purchases: [
-      { id: 'tp-501', date: getPastDate(14), qty: 10, unit: 'pcs', recordedBy: 'Budi Santoso' },
-      { id: 'tp-502', date: getPastDate(5), qty: 10, unit: 'pcs', recordedBy: 'Budi Santoso' },
+      { id: 'tp-500', date: getPastDate(33), qty: 10, unit: 'pcs', hargaBeli: 145000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-501', date: getPastDate(14), qty: 10, unit: 'pcs', hargaBeli: 150000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-502', date: getPastDate(5), qty: 10, unit: 'pcs', hargaBeli: 150000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -112,8 +117,9 @@ export const initialToppings = [
     name: 'Ovomaltine',
     status: 'Hampir Habis',
     purchases: [
-      { id: 'tp-601', date: getPastDate(16), qty: 3, unit: 'toples', recordedBy: 'Budi Santoso' },
-      { id: 'tp-602', date: getPastDate(6), qty: 3, unit: 'toples', recordedBy: 'Budi Santoso' },
+      { id: 'tp-600', date: getPastDate(39), qty: 4, unit: 'toples', hargaBeli: 340000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-601', date: getPastDate(16), qty: 3, unit: 'toples', hargaBeli: 255000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-602', date: getPastDate(6), qty: 3, unit: 'toples', hargaBeli: 260000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -121,7 +127,8 @@ export const initialToppings = [
     name: 'Lotus Biscoff',
     status: 'Aman',
     purchases: [
-      { id: 'tp-701', date: getPastDate(3), qty: 4, unit: 'toples', recordedBy: 'Budi Santoso' },
+      { id: 'tp-700', date: getPastDate(37), qty: 4, unit: 'toples', hargaBeli: 280000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-701', date: getPastDate(3), qty: 4, unit: 'toples', hargaBeli: 285000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -129,8 +136,9 @@ export const initialToppings = [
     name: 'Selai Kacang',
     status: 'Aman',
     purchases: [
-      { id: 'tp-801', date: getPastDate(21), qty: 3, unit: 'kg', recordedBy: 'Budi Santoso' },
-      { id: 'tp-802', date: getPastDate(10), qty: 3, unit: 'kg', recordedBy: 'Budi Santoso' },
+      { id: 'tp-800', date: getPastDate(48), qty: 3, unit: 'kg', hargaBeli: 120000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-801', date: getPastDate(21), qty: 3, unit: 'kg', hargaBeli: 125000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-802', date: getPastDate(10), qty: 3, unit: 'kg', hargaBeli: 125000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -138,8 +146,9 @@ export const initialToppings = [
     name: 'Srikaya',
     status: 'Hampir Habis',
     purchases: [
-      { id: 'tp-901', date: getPastDate(14), qty: 2, unit: 'toples', recordedBy: 'Budi Santoso' },
-      { id: 'tp-902', date: getPastDate(5), qty: 2, unit: 'toples', recordedBy: 'Budi Santoso' },
+      { id: 'tp-900', date: getPastDate(40), qty: 3, unit: 'toples', hargaBeli: 135000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-901', date: getPastDate(14), qty: 2, unit: 'toples', hargaBeli: 92000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-902', date: getPastDate(5), qty: 2, unit: 'toples', hargaBeli: 95000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -147,9 +156,10 @@ export const initialToppings = [
     name: 'Telur',
     status: 'Aman',
     purchases: [
-      { id: 'tp-1001', date: getPastDate(12), qty: 5, unit: 'kg', recordedBy: 'Budi Santoso' },
-      { id: 'tp-1002', date: getPastDate(6), qty: 5, unit: 'kg', recordedBy: 'Budi Santoso' },
-      { id: 'tp-1003', date: getPastDate(1), qty: 5, unit: 'kg', recordedBy: 'Budi Santoso' },
+      { id: 'tp-1000', date: getPastDate(36), qty: 5, unit: 'kg', hargaBeli: 140000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1001', date: getPastDate(12), qty: 5, unit: 'kg', hargaBeli: 142000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1002', date: getPastDate(6), qty: 5, unit: 'kg', hargaBeli: 145000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1003', date: getPastDate(1), qty: 5, unit: 'kg', hargaBeli: 145000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -157,8 +167,9 @@ export const initialToppings = [
     name: 'Sosis',
     status: 'Aman',
     purchases: [
-      { id: 'tp-1101', date: getPastDate(10), qty: 6, unit: 'pack', recordedBy: 'Budi Santoso' },
-      { id: 'tp-1102', date: getPastDate(3), qty: 6, unit: 'pack', recordedBy: 'Budi Santoso' },
+      { id: 'tp-1100', date: getPastDate(34), qty: 6, unit: 'pack', hargaBeli: 168000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1101', date: getPastDate(10), qty: 6, unit: 'pack', hargaBeli: 172000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1102', date: getPastDate(3), qty: 6, unit: 'pack', hargaBeli: 174000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -166,8 +177,9 @@ export const initialToppings = [
     name: 'Beef',
     status: 'Hampir Habis',
     purchases: [
-      { id: 'tp-1201', date: getPastDate(11), qty: 5, unit: 'pack', recordedBy: 'Budi Santoso' },
-      { id: 'tp-1202', date: getPastDate(4), qty: 5, unit: 'pack', recordedBy: 'Budi Santoso' },
+      { id: 'tp-1200', date: getPastDate(38), qty: 5, unit: 'pack', hargaBeli: 225000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1201', date: getPastDate(11), qty: 5, unit: 'pack', hargaBeli: 230000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1202', date: getPastDate(4), qty: 5, unit: 'pack', hargaBeli: 230000, recordedBy: 'Budi Santoso' },
     ]
   },
   {
@@ -175,8 +187,9 @@ export const initialToppings = [
     name: 'Mayo',
     status: 'Aman',
     purchases: [
-      { id: 'tp-1301', date: getPastDate(14), qty: 4, unit: 'kg', recordedBy: 'Budi Santoso' },
-      { id: 'tp-1302', date: getPastDate(7), qty: 4, unit: 'kg', recordedBy: 'Budi Santoso' },
+      { id: 'tp-1300', date: getPastDate(39), qty: 4, unit: 'kg', hargaBeli: 148000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1301', date: getPastDate(14), qty: 4, unit: 'kg', hargaBeli: 152000, recordedBy: 'Budi Santoso' },
+      { id: 'tp-1302', date: getPastDate(7), qty: 4, unit: 'kg', hargaBeli: 152000, recordedBy: 'Budi Santoso' },
     ]
   },
 ];
@@ -387,22 +400,39 @@ const HISTORICAL_MENU_POOL = [
 ];
 
 const MISSING_NOTE_DAYS_AGO = new Set([0, 4, 11, 19, 26, 42, 55]);
-const LOSS_DAYS_AGO = new Set([6, 22, 39]);
-const SOLD_OUT_DAYS_AGO = new Set([2, 8, 15, 32, 48]);
 
-const RECURRING_EXPENSES = [
+// Hanya pengeluaran operasional non-bahan (pembelian bahan topping dicatat di Stok Topping)
+const RECURRING_OPERATIONAL_EXPENSES = [
   { keterangan: 'Es Batu Kristal', kategori: 'Operasional', nominal: 15000 },
   { keterangan: 'Gas Elpiji 3kg', kategori: 'Operasional', nominal: 22000 },
   { keterangan: 'Kantong Plastik Sedang', kategori: 'Kemasan', nominal: 18000 },
   { keterangan: 'Box Kraft Roti', kategori: 'Kemasan', nominal: 45000 },
-  { keterangan: 'Margarin & Susu Kental', kategori: 'Bahan Baku', nominal: 65000 },
-  { keterangan: 'Telur Ayam 1 Krat', kategori: 'Bahan Baku', nominal: 54000 },
+  { keterangan: 'Tisu & Lap Gerai', kategori: 'Kemasan', nominal: 16000 },
   { keterangan: 'Parkir & Kebersihan Gerai', kategori: 'Lainnya', nominal: 10000 },
-  { keterangan: 'Keju Parut 2kg', kategori: 'Topping', nominal: 115000 },
-  { keterangan: 'Beef Patty & Sosis', kategori: 'Topping', nominal: 145000 },
+  { keterangan: 'Air Galon & Sabun Cuci', kategori: 'Operasional', nominal: 20000 },
 ];
 
 const EMPTY_TAG_POOL = ['Nutella', 'Plastik Cup', 'Keju Parut', 'Tisu Gerai', 'Box Kraft'];
+
+// Tambahkan transaksi penjualan siang pada kemarin agar selaras dengan rekap harian
+initialTransactions.push({
+  id: 'trx-hist-1',
+  datetime: `${getPastDate(1)} 16:00`,
+  date: getPastDate(1),
+  type: 'keluar',
+  totalQty: 92,
+  details: 'Coklat Crunchy 34, Coklat Keju 26, Nutella Keju 18, Telur Mayo 14',
+  items: [
+    { menuItemId: 'm-8', name: 'Coklat Crunchy', qty: 34, category: 'Roti Manis' },
+    { menuItemId: 'm-2', name: 'Coklat Keju', qty: 26, category: 'Roti Manis' },
+    { menuItemId: 'm-4', name: 'Nutella Keju', qty: 18, category: 'Roti Manis' },
+    { menuItemId: 'm-18', name: 'Telur Mayo', qty: 14, category: 'Roti Asin' },
+  ],
+  cookingMethod: 'Kukus',
+  stockAfter: 20,
+  recordedBy: 'Pemilik ROKKUS',
+  note: 'Penjualan reguler sesi siang-sore',
+});
 
 for (let daysAgo = 2; daysAgo <= 65; daysAgo++) {
   const dateStr = getPastDate(daysAgo);
@@ -439,7 +469,7 @@ for (let daysAgo = 2; daysAgo <= 65; daysAgo++) {
 }
 
 // ============================================================================
-// Seed 60+ Hari Catatan Harian Fiktif (hari ini & beberapa tanggal kosong)
+// Seed 60+ Hari Catatan Harian Ringkas (tanpa duplikasi roti/Noted)
 // ============================================================================
 function buildSeedDailyNotes() {
   const notes = [];
@@ -448,19 +478,9 @@ function buildSeedDailyNotes() {
     if (MISSING_NOTE_DAYS_AGO.has(daysAgo)) continue;
 
     const dateStr = getPastDate(daysAgo);
-    const isSoldOut = SOLD_OUT_DAYS_AGO.has(daysAgo);
-    const isLossDay = LOSS_DAYS_AGO.has(daysAgo);
-
-    const rotiDibawa = daysAgo === 1 ? 120 : 85 + ((daysAgo * 9) % 40);
-    const histTrx = initialTransactions.find((t) => t.date === dateStr && t.type === 'keluar');
-    const baseSold = histTrx ? histTrx.totalQty : 70 + ((daysAgo * 5) % 30);
-    const rotiTerjual =
-      daysAgo === 1
-        ? 104
-        : isSoldOut
-        ? rotiDibawa
-        : Math.min(rotiDibawa - 4, Math.max(42, baseSold + (daysAgo % 5 === 0 ? 3 : 0)));
-    const sisaRoti = Math.max(0, rotiDibawa - rotiTerjual);
+    const rotiTerjual = initialTransactions
+      .filter((t) => t.date === dateStr && t.type === 'keluar')
+      .reduce((s, t) => s + (Number(t.totalQty) || 0), 0);
 
     let pengeluaran = [];
     if (daysAgo === 1) {
@@ -469,15 +489,10 @@ function buildSeedDailyNotes() {
         { keterangan: 'Es Batu Kristal', kategori: 'Operasional', nominal: 15000 },
         { keterangan: 'Kantong Plastik Sedang', kategori: 'Kemasan', nominal: 18000 },
       ];
-    } else if (isLossDay) {
-      pengeluaran = [
-        { keterangan: 'Restok Coklat & Selai Bulanan', kategori: 'Topping', nominal: 920000 },
-        { keterangan: 'Tepung & Bahan Adonan Pusat', kategori: 'Bahan Baku', nominal: 540000 },
-        { keterangan: 'Box Kraft Roti', kategori: 'Kemasan', nominal: 185000 },
-      ];
     } else {
-      const exp1 = RECURRING_EXPENSES[daysAgo % RECURRING_EXPENSES.length];
-      const exp2 = RECURRING_EXPENSES[(daysAgo + 3) % RECURRING_EXPENSES.length];
+      const exp1 = RECURRING_OPERATIONAL_EXPENSES[daysAgo % RECURRING_OPERATIONAL_EXPENSES.length];
+      const exp2 =
+        RECURRING_OPERATIONAL_EXPENSES[(daysAgo + 3) % RECURRING_OPERATIONAL_EXPENSES.length];
       pengeluaran = [{ ...exp1 }];
       if (daysAgo % 2 === 1) {
         pengeluaran.push({ ...exp2 });
@@ -493,14 +508,12 @@ function buildSeedDailyNotes() {
 
     const totalPengeluaran = pengeluaran.reduce((s, e) => s + e.nominal, 0);
 
-    // Omzet realistis ~Rp14.500-15.800 per roti
-    const avgPrice = 14600 + ((daysAgo * 250) % 1400);
+    // Omzet realistis ~Rp14.800-15.800 per roti berdasarkan penjualan Barang Keluar
+    const avgPrice = 14800 + ((daysAgo * 250) % 1200);
     const targetOmzet =
       daysAgo === 1
         ? 1540000
-        : isLossDay
-        ? Math.round((rotiTerjual * 13500) / 5000) * 5000
-        : Math.round((rotiTerjual * avgPrice) / 5000) * 5000;
+        : Math.round((Math.max(40, rotiTerjual) * avgPrice) / 5000) * 5000;
 
     const modalKembalianAwal = daysAgo % 3 === 0 ? 200000 : 150000;
     const transferRatio = 0.34 + ((daysAgo % 4) * 0.03);
@@ -508,8 +521,6 @@ function buildSeedDailyNotes() {
       daysAgo === 1
         ? 610000
         : Math.round((targetOmzet * transferRatio) / 5000) * 5000;
-    // uangCash = omzet - transfer - totalPengeluaran + modalKembalianAwal
-    // Dijaga >= modalKembalianAwal agar realistis di laci kasir
     const rawCash = targetOmzet - transfer - totalPengeluaran + modalKembalianAwal;
     const uangCash =
       daysAgo === 1
@@ -542,43 +553,11 @@ function buildSeedDailyNotes() {
         ? ['Nutella', 'Box Kraft']
         : [];
 
-    const noted =
-      daysAgo === 1
-        ? [
-            { name: 'Coklat Crunchy', qty: 18, type: 'Terjual' },
-            { name: 'Coklat Keju', qty: 14, type: 'Terjual' },
-            { name: 'Paket Promo Malam', qty: 3, type: 'Terjual' },
-            { name: 'Telur Ayam', qty: 2, type: 'Terpakai' },
-            { name: 'Kantong Plastik Sedang', qty: 1, type: 'Perlengkapan' },
-          ]
-        : [
-            {
-              name: HISTORICAL_MENU_POOL[daysAgo % 6].name,
-              qty: 10 + (daysAgo % 12),
-              type: 'Terjual',
-            },
-            {
-              name: daysAgo % 2 === 0 ? 'Telur Mayo' : 'Beef Mayo',
-              qty: 6 + (daysAgo % 8),
-              type: 'Terjual',
-            },
-            ...(daysAgo % 3 === 0
-              ? [{ name: 'Keju Slice', qty: 2, type: 'Terpakai' }]
-              : []),
-            ...(daysAgo % 4 === 0
-              ? [{ name: 'Tisu Kemasan', qty: 1, type: 'Perlengkapan' }]
-              : []),
-          ];
-
     notes.push({
       id: `dn-${dateStr}`,
       date: dateStr,
-      rotiDibawa,
-      rotiTerjual,
-      sisaRoti,
       stokBahanTerhitung,
       barangKosong,
-      noted,
       pengeluaran,
       uangCash,
       modalKembalianAwal,
@@ -586,10 +565,6 @@ function buildSeedDailyNotes() {
       catatan:
         daysAgo === 1
           ? 'Ramai menjelang malam, Silverqueen dan Telur Ayam habis saat jam tutup.'
-          : isSoldOut
-          ? 'Roti habis terjual sebelum jam 21:00.'
-          : isLossDay
-          ? 'Belanja restok besar bahan baku dan selai bulanan.'
           : 'Operasional gerai berjalan lancar.',
       createdBy: 'Pemilik ROKKUS',
       updatedAt: `${dateStr}T21:15:00`,

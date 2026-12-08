@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { stockService } from '../services/stockService';
 import { menuService } from '../services/menuService';
 import { transactionService } from '../services/transactionService';
@@ -66,9 +66,7 @@ export default function CatatTransaksi() {
   const { user } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
-  const location = useLocation();
   const todayStr = getTodayDateString();
-  const [prefillBanner, setPrefillBanner] = useState(false);
 
   const loadData = async () => {
     try {
@@ -90,22 +88,6 @@ export default function CatatTransaksi() {
   useEffect(() => {
     loadData();
   }, []);
-
-  // Pre-fill Barang Keluar dari Noted Catatan Harian jika dikirim via router state
-  useEffect(() => {
-    const prefill = location.state?.prefillKeluar;
-    if (prefill && !loading && menuItems.length > 0) {
-      setActiveTab('keluar');
-      if (prefill.date && prefill.date <= todayStr) {
-        setKeluarDate(prefill.date);
-      }
-      if (prefill.quantities && typeof prefill.quantities === 'object') {
-        setQuantities(prefill.quantities);
-      }
-      setPrefillBanner(true);
-      navigate(location.pathname, { replace: true, state: null });
-    }
-  }, [location.state, location.pathname, loading, menuItems.length, navigate, todayStr]);
 
   // Sort and group menus: Best Seller first, then Baru, then name
   const sortMenuFn = (a, b) => {
@@ -370,25 +352,6 @@ export default function CatatTransaksi() {
       </div>
 
       {/* ERROR FEEDBACK BANNERS */}
-      {prefillBanner && activeTab === 'keluar' && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm flex items-center justify-between gap-3 shadow-xs">
-          <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600 mt-0.5" />
-            <span>
-              Menu Barang Keluar telah diisi otomatis dari <strong>Noted Catatan Harian</strong>. Periksa kembali jumlah dan detail sebelum menyimpan.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPrefillBanner(false)}
-            className="p-1 rounded-lg hover:bg-emerald-100 text-emerald-700"
-            title="Tutup"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
       {validationError && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex items-start gap-3 shadow-sm animate-shake">
           <AlertCircle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />

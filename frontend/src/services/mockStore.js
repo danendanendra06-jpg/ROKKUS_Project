@@ -19,6 +19,7 @@ import { buildDailyNoteSuggestions } from '../utils/suggestions';
 import {
   EXPENSE_CATEGORIES,
   PAYMENT_METHOD_LABELS,
+  TOPPING_EXPENSE_CATEGORY,
 } from '../config/constants';
 import {
   shouldSimulateLoadFail,
@@ -401,15 +402,39 @@ class MockStore {
       .reduce((sum, t) => sum + (Number(t.totalQty) || 0), 0);
   }
 
+  _getMasukQtyByDate(dateStr) {
+    return this.transactions
+      .filter((t) => t.type === 'masuk' && !t.isTopping && t.date === dateStr)
+      .reduce((sum, t) => sum + (Number(t.totalQty) || 0), 0);
+  }
+
+  _getToppingPurchasesByRange(from, to) {
+    const list = [];
+    (this.toppings || []).forEach((top) => {
+      (top.purchases || []).forEach((p) => {
+        const nominal = Number(p.hargaBeli);
+        if (!Number.isFinite(nominal) || nominal <= 0) return;
+        if (from && p.date < from) return;
+        if (to && p.date > to) return;
+        list.push({
+          date: p.date,
+          toppingName: top.name,
+          nominal,
+        });
+      });
+    });
+    return list;
+  }
+
   _enrichDailyNote(note) {
     if (!note) return null;
-    const metrics = computeNoteMetrics(note);
-    const barangKeluarQty = this._getKeluarQtyByDate(note.date);
+    const rotiTerjual = this._getKeluarQtyByDate(note.date);
+    const rotiMasuk = this._getMasukQtyByDate(note.date);
+    const metrics = computeNoteMetrics({ ...note, rotiTerjual });
     return {
       ...JSON.parse(JSON.stringify(note)),
       ...metrics,
-      barangKeluarQty,
-      selisihBarangKeluar: metrics.rotiTerjual - barangKeluarQty,
+      rotiMasuk,
     };
   }
 
@@ -446,12 +471,6 @@ class MockStore {
       throw new Error('Tanggal catatan tidak boleh di masa depan.');
     }
 
-    const rotiDibawa = Math.max(0, Math.round(Number(payload.rotiDibawa) || 0));
-    const rotiTerjual = Math.max(0, Math.round(Number(payload.rotiTerjual) || 0));
-    if (rotiTerjual > rotiDibawa) {
-      throw new Error('Roti terjual tidak boleh melebihi roti dibawa.');
-    }
-
     const stokBahanTerhitung = (payload.stokBahanTerhitung || [])
       .filter((row) => String(row?.nama || '').trim())
       .map((row) => ({
@@ -468,22 +487,11 @@ class MockStore {
       )
     );
 
-    const noted = (payload.noted || [])
-      .filter((item) => String(item?.name || '').trim())
-      .map((item) => ({
-        name: String(item.name).trim(),
-        qty:
-          item.qty !== undefined && item.qty !== null && item.qty !== ''
-            ? Math.max(0, Math.round(Number(item.qty)))
-            : null,
-        type: item.type || 'Terjual',
-      }));
-
     const pengeluaran = (payload.pengeluaran || [])
       .filter((exp) => String(exp?.keterangan || '').trim())
       .map((exp) => ({
         keterangan: String(exp.keterangan).trim(),
-        kategori: exp.kategori || 'Lainnya',
+        kategori: EXPENSE_CATEGORIES.includes(exp.kategori) ? exp.kategori : 'Operasional',
         nominal: Math.max(0, Math.round(Number(exp.nominal) || 0)),
       }));
 
@@ -491,12 +499,8 @@ class MockStore {
     const record = {
       id: `dn-${date}`,
       date,
-      rotiDibawa,
-      rotiTerjual,
-      sisaRoti: Math.max(0, rotiDibawa - rotiTerjual),
       stokBahanTerhitung,
       barangKosong,
-      noted,
       pengeluaran,
       uangCash: Math.max(0, Math.round(Number(payload.uangCash) || 0)),
       modalKembalianAwal: Math.max(0, Math.round(Number(payload.modalKembalianAwal) || 0)),
@@ -551,6 +555,11 @@ class MockStore {
     const sortedNotes = [...this.dailyNotes].sort((a, b) => b.date.localeCompare(a.date));
     const latestNote = sortedNotes[0] ? this._enrichDailyNote(sortedNotes[0]) : null;
     const todayNote = noteMap.get(today) ? this._enrichDailyNote(noteMap.get(today)) : null;
+    const todaySalesQty = this._getKeluarQtyByDate(today);
+    const todayToppingExpense = this._getToppingPurchasesByRange(today, today).reduce(
+      (s, p) => s + p.nominal,
+      0
+    );
 
     return {
       from: startDate,
@@ -561,6 +570,8 @@ class MockStore {
       missingDates,
       todayHasNote: Boolean(todayNote),
       todayNote,
+      todaySalesQty,
+      todayToppingExpense,
       latestNote,
     };
   }
@@ -570,7 +581,7 @@ class MockStore {
     if (shouldSimulateLoadFail()) {
       throw new Error('Gagal memuat data. Periksa koneksi lalu coba lagi.');
     }
-    return buildDailyNoteSuggestions(this.dailyNotes, this.menuItems);
+    return buildDailyNoteSuggestions(this.dailyNotes);
   }
 
   // =========================================================================
@@ -871,15 +882,22 @@ class MockStore {
     const currNotes = this._filterNotesByRange(from, to);
     const prevNotes = this._filterNotesByRange(prevRange.from, prevRange.to);
 
-    const summarize = (notes) => {
+    const currToppingPurchases = this._getToppingPurchasesByRange(from, to);
+    const prevToppingPurchases = this._getToppingPurchasesByRange(prevRange.from, prevRange.to);
+
+    const summarize = (notes, toppingPurchases) => {
       const totalOmzet = notes.reduce((s, n) => s + n.omzet, 0);
-      const totalPengeluaran = notes.reduce((s, n) => s + n.totalPengeluaran, 0);
+      const totalOperasional = notes.reduce((s, n) => s + n.totalPengeluaran, 0);
+      const totalBelanjaTopping = toppingPurchases.reduce((s, p) => s + p.nominal, 0);
+      const totalPengeluaran = totalOperasional + totalBelanjaTopping;
       const estimasiLaba = totalOmzet - totalPengeluaran;
       const margin = totalOmzet > 0 ? (estimasiLaba / totalOmzet) * 100 : 0;
       const rotiTerjual = notes.reduce((s, n) => s + n.rotiTerjual, 0);
       const rataRataPerRoti = rotiTerjual > 0 ? totalOmzet / rotiTerjual : 0;
       return {
         totalOmzet,
+        totalOperasional,
+        totalBelanjaTopping,
         totalPengeluaran,
         estimasiLaba,
         margin,
@@ -889,36 +907,43 @@ class MockStore {
       };
     };
 
-    const current = summarize(currNotes);
-    const previous = summarize(prevNotes);
+    const current = summarize(currNotes, currToppingPurchases);
+    const previous = summarize(prevNotes, prevToppingPurchases);
 
     const today = getTodayDateString();
     const allDates = getDateListBetween(from, to);
     const currNoteMap = new Map(currNotes.map((n) => [n.date, n]));
 
+    const toppingByDate = new Map();
+    currToppingPurchases.forEach((p) => {
+      toppingByDate.set(p.date, (toppingByDate.get(p.date) || 0) + p.nominal);
+    });
+
     const dailyRows = allDates
       .filter((d) => d <= today)
       .map((d) => {
         const note = currNoteMap.get(d);
+        const toppingCost = toppingByDate.get(d) || 0;
         if (!note) {
           return {
             date: d,
             hasNote: false,
-            rotiDibawa: null,
             rotiTerjual: null,
             omzet: null,
-            pengeluaran: null,
+            pengeluaran: toppingCost > 0 ? toppingCost : null,
+            belanjaTopping: toppingCost,
             estimasiLaba: null,
           };
         }
+        const dayTotalExpense = note.totalPengeluaran + toppingCost;
         return {
           date: d,
           hasNote: true,
-          rotiDibawa: note.rotiDibawa,
           rotiTerjual: note.rotiTerjual,
           omzet: note.omzet,
-          pengeluaran: note.totalPengeluaran,
-          estimasiLaba: note.estimasiLaba,
+          pengeluaran: dayTotalExpense,
+          belanjaTopping: toppingCost,
+          estimasiLaba: note.omzet - dayTotalExpense,
         };
       });
 
@@ -926,14 +951,20 @@ class MockStore {
     const { products } = this._aggregateProductSales(from, to);
     const topMenus = products.slice(0, 5);
 
-    // Pengeluaran per kategori
-    const categoryMap = new Map(EXPENSE_CATEGORIES.map((c) => [c, 0]));
+    // Pengeluaran per kategori (gabungan pengeluaran operasional Catatan Harian + pembelian bahan Stok Topping)
+    const allCategories = [...EXPENSE_CATEGORIES, TOPPING_EXPENSE_CATEGORY];
+    const categoryMap = new Map(allCategories.map((c) => [c, 0]));
     currNotes.forEach((n) => {
       (n.pengeluaran || []).forEach((exp) => {
         const cat = EXPENSE_CATEGORIES.includes(exp.kategori) ? exp.kategori : 'Lainnya';
         categoryMap.set(cat, (categoryMap.get(cat) || 0) + (Number(exp.nominal) || 0));
       });
     });
+    categoryMap.set(
+      TOPPING_EXPENSE_CATEGORY,
+      (categoryMap.get(TOPPING_EXPENSE_CATEGORY) || 0) + current.totalBelanjaTopping
+    );
+
     const expensesByCategory = Array.from(categoryMap.entries())
       .map(([kategori, nominal]) => ({
         kategori,
@@ -962,9 +993,9 @@ class MockStore {
       (a, b) => b.totalTerpakai - a.totalTerpakai
     );
 
-    // Hari roti habis (Roti Terjual === Roti Dibawa)
+    // Hari roti habis (Roti Terjual >= Roti Masuk jika pasokan masuk tercatat)
     const soldOutDays = currNotes.filter(
-      (n) => n.rotiDibawa > 0 && n.rotiTerjual === n.rotiDibawa
+      (n) => n.rotiMasuk > 0 && n.rotiTerjual >= n.rotiMasuk
     ).length;
 
     // Barang Kosong tersering
