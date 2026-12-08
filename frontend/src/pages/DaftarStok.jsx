@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { stockService } from '../services/stockService';
 import { menuService } from '../services/menuService';
+import { dailyNoteService } from '../services/dailyNoteService';
 import StockCard from '../components/StockCard';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -18,13 +20,17 @@ import {
   Flame,
   AlertCircle,
   Boxes,
+  BookOpenCheck,
+  ArrowRight,
 } from 'lucide-react';
 
 export default function DaftarStok() {
   const [stockData, setStockData] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
+  const [todayMissingNote, setTodayMissingNote] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
   // Filters & Search
   const [activeTab, setActiveTab] = useState('Semua');
@@ -58,12 +64,16 @@ export default function DaftarStok() {
     try {
       setLoading(true);
       setError(null);
-      const [stockRes, menuRes] = await Promise.all([
+      const [stockRes, menuRes, noteStatusRes] = await Promise.all([
         stockService.getBreadStock(),
         menuService.getMenuItems(),
+        FEATURES.FINANCE ? dailyNoteService.getStatus() : Promise.resolve(null),
       ]);
       setStockData(stockRes);
       setMenuItems(menuRes);
+      setTodayMissingNote(
+        FEATURES.FINANCE && noteStatusRes ? !noteStatusRes.todayHasNote : false
+      );
       setInitialStockInput(stockRes?.initialStock ?? stockRes?.stock ?? 0);
     } catch (err) {
       setError(err.message || 'Gagal memuat data. Periksa koneksi lalu coba lagi.');
@@ -236,6 +246,29 @@ export default function DaftarStok() {
 
   return (
     <div className="space-y-6">
+      {/* Banner pengingat Catatan Harian hari ini */}
+      {FEATURES.FINANCE && todayMissingNote && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-start gap-3">
+            <BookOpenCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-xs sm:text-sm">
+              <p className="font-bold">Catatan Harian hari ini belum diisi.</p>
+              <p className="text-amber-800 mt-0.5">
+                Lengkapi catatan penjualan, bahan terhitung, dan pengeluaran setelah operasional selesai.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/catatan-harian')}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs shrink-0 transition-all"
+          >
+            <span>Isi sekarang</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* 1. Large Bread Stock Card */}
       <StockCard
         stockData={stockData}

@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { FEATURES, FINANCE_PERMISSIONS } from '../config/constants';
+import { dailyNoteService } from '../services/dailyNoteService';
 import ConfirmDialog from '../components/ConfirmDialog';
 import logoImg from '../assets/logo.png';
 import {
@@ -13,19 +15,64 @@ import {
   Menu,
   X,
   User,
+  BookOpenCheck,
+  Wallet,
+  TrendingUp,
+  ArrowLeftRight,
+  PieChart,
+  CalendarRange,
 } from 'lucide-react';
 
 export default function DashboardLayout() {
-  const { user, isPemilik, logout } = useAuth();
+  const { user, role, isPemilik, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [todayMissingNote, setTodayMissingNote] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const canEditDailyNote =
+    FEATURES.FINANCE && FINANCE_PERMISSIONS.DAILY_NOTE_EDIT_ROLES.includes(role);
+  const canViewDailyNote =
+    FEATURES.FINANCE && FINANCE_PERMISSIONS.DAILY_NOTE_VIEW_ROLES.includes(role);
+  const canViewFinance =
+    FEATURES.FINANCE && FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES.includes(role);
+
+  useEffect(() => {
+    let active = true;
+    if (!canEditDailyNote) {
+      setTodayMissingNote(false);
+      return;
+    }
+    dailyNoteService
+      .getStatus()
+      .then((res) => {
+        if (active) {
+          setTodayMissingNote(res ? !res.todayHasNote : false);
+        }
+      })
+      .catch(() => {
+        // Biarkan dot tidak tampil jika pengecekan status gagal
+      });
+    return () => {
+      active = false;
+    };
+  }, [canEditDailyNote, location.pathname]);
 
   const handleLogout = async () => {
     await logout();
     setIsLogoutModalOpen(false);
     navigate('/login');
   };
+
+  const financeSubItems = canViewFinance
+    ? [
+        { name: 'Ringkasan Omzet', to: '/keuangan/omzet', icon: TrendingUp },
+        { name: 'Pemasukan & Pengeluaran', to: '/keuangan/arus-kas', icon: ArrowLeftRight },
+        { name: 'Laba Rugi', to: '/keuangan/laba-rugi', icon: PieChart },
+        { name: 'Rekap Bulanan', to: '/keuangan/rekap-bulanan', icon: CalendarRange },
+      ]
+    : [];
 
   // Navigation items based on role
   const navItems = isPemilik
@@ -40,6 +87,17 @@ export default function DashboardLayout() {
           to: '/catat-transaksi',
           icon: ClipboardPenLine,
         },
+        ...(canViewDailyNote
+          ? [
+              {
+                name: 'Catatan Harian',
+                to: '/catatan-harian',
+                icon: BookOpenCheck,
+                badge: 'Fitur usulan',
+                hasMissingDot: canEditDailyNote && todayMissingNote,
+              },
+            ]
+          : []),
         {
           name: 'Riwayat Transaksi',
           to: '/riwayat',
@@ -58,6 +116,17 @@ export default function DashboardLayout() {
           to: '/dashboard',
           icon: LayoutDashboard,
         },
+        ...(canViewDailyNote
+          ? [
+              {
+                name: 'Catatan Harian',
+                to: '/catatan-harian',
+                icon: BookOpenCheck,
+                badge: 'Fitur usulan',
+                hasMissingDot: canEditDailyNote && todayMissingNote,
+              },
+            ]
+          : []),
         {
           name: 'Riwayat Transaksi',
           to: '/riwayat',
@@ -102,7 +171,7 @@ export default function DashboardLayout() {
         </div>
 
         {/* Navigation Links */}
-        <nav className="p-3 space-y-1.5 mt-2">
+        <nav className="p-3 space-y-1.5 mt-2 overflow-y-auto max-h-[calc(100vh-230px)]">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -111,25 +180,73 @@ export default function DashboardLayout() {
                 to={item.to}
                 onClick={() => setIsMobileOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3.5 py-3 rounded-xl font-medium text-sm transition-all ${
+                  `flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all ${
                     isActive
                       ? 'bg-brand-light text-white font-bold shadow-sm'
                       : 'text-white/80 hover:bg-white/10 hover:text-white'
                   }`
                 }
               >
-                <div className="flex items-center gap-3">
-                  <Icon className="w-5 h-5 shrink-0" />
-                  <span>{item.name}</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative shrink-0">
+                    <Icon className="w-5 h-5" />
+                    {item.hasMissingDot && (
+                      <span
+                        title="Catatan hari ini belum diisi"
+                        className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-brand-dark"
+                      />
+                    )}
+                  </div>
+                  <span className="truncate">{item.name}</span>
                 </div>
                 {item.badge && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/20 text-brand-accent border border-brand-accent/30">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/20 text-brand-accent border border-brand-accent/30 shrink-0 ml-1.5">
                     {item.badge}
                   </span>
                 )}
               </NavLink>
             );
           })}
+
+          {financeSubItems.length > 0 && (
+            <div className="pt-3 mt-3 border-t border-white/10 space-y-1">
+              <div className="px-3.5 py-1 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/70">
+                  <Wallet className="w-3.5 h-3.5" />
+                  <span>Keuangan</span>
+                </div>
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-brand-accent/20 text-brand-accent border border-brand-accent/30">
+                  Fitur usulan
+                </span>
+              </div>
+
+              {financeSubItems.map((sub) => {
+                const SubIcon = sub.icon;
+                return (
+                  <NavLink
+                    key={sub.to}
+                    to={sub.to}
+                    onClick={() => setIsMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center justify-between px-3.5 py-2 rounded-xl font-medium text-xs transition-all ${
+                        isActive
+                          ? 'bg-brand-light text-white font-bold shadow-sm'
+                          : 'text-white/80 hover:bg-white/10 hover:text-white'
+                      }`
+                    }
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <SubIcon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{sub.name}</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white/10 text-brand-accent shrink-0 ml-1">
+                      Fitur usulan
+                    </span>
+                  </NavLink>
+                );
+              })}
+            </div>
+          )}
         </nav>
       </div>
 

@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { dashboardService } from '../services/dashboardService';
+import { dailyNoteService } from '../services/dailyNoteService';
 import StatusBadge from '../components/StatusBadge';
 import { CardSkeleton } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import { getBreadStockStatus } from '../utils/calculations';
-import { formatDateTimeIndo } from '../utils/date';
-import { LOW_STOCK_THRESHOLD } from '../config/constants';
+import { formatDateTimeIndo, formatDateIndo } from '../utils/date';
+import { formatRupiah } from '../utils/currency';
+import { LOW_STOCK_THRESHOLD, FEATURES, NOTE_DUE_HOUR } from '../config/constants';
 import {
   Boxes,
   ArrowDownLeft,
@@ -17,6 +19,12 @@ import {
   ArrowRight,
   CheckCircle2,
   RefreshCw,
+  Coins,
+  Receipt,
+  Wallet,
+  BookOpenCheck,
+  Circle,
+  ShoppingCart,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -105,6 +113,7 @@ const formatForecastStock = (val, unit = '') => {
 
 export default function Dashboard() {
   const [summaryData, setSummaryData] = useState(null);
+  const [noteStatus, setNoteStatus] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [summaryError, setSummaryError] = useState(null);
 
@@ -124,8 +133,12 @@ export default function Dashboard() {
     try {
       setLoadingSummary(true);
       setSummaryError(null);
-      const data = await dashboardService.getSummary();
+      const [data, statusRes] = await Promise.all([
+        dashboardService.getSummary(),
+        FEATURES.FINANCE ? dailyNoteService.getStatus() : Promise.resolve(null),
+      ]);
       setSummaryData(data);
+      setNoteStatus(statusRes);
     } catch (err) {
       setSummaryError(err.message || 'Gagal memuat data. Periksa koneksi lalu coba lagi.');
     } finally {
@@ -178,6 +191,26 @@ export default function Dashboard() {
   const currentStock = Number(summaryData?.stock ?? 0);
   const status = getBreadStockStatus(currentStock, LOW_STOCK_THRESHOLD);
   const chartData = summaryData?.topSales || [];
+
+  const todayNote = noteStatus?.todayNote || null;
+  const latestNote = noteStatus?.latestNote || null;
+  const isPastDueHour = new Date().getHours() >= NOTE_DUE_HOUR;
+  const last7Days = (noteStatus?.days || []).slice(-7);
+
+  // Perlu Dibeli / Disiapkan: hanya dari catatan terbaru -> Barang Kosong + bahan terhitung Sisa === 0
+  const shoppingChecklist = (() => {
+    if (!latestNote) return [];
+    const items = [];
+    (latestNote.barangKosong || []).forEach((name) => {
+      items.push({ label: name, source: 'Barang Kosong' });
+    });
+    (latestNote.stokBahanTerhitung || []).forEach((row) => {
+      if (Number(row.sisa) === 0) {
+        items.push({ label: row.nama, source: 'Sisa 0' });
+      }
+    });
+    return items;
+  })();
 
   return (
     <div className="space-y-6 pb-12">
@@ -278,6 +311,235 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* 1B. Finance & Daily Note Integration Cards (VITE_ENABLE_FINANCE) */}
+      {FEATURES.FINANCE && (
+        <div className="space-y-5">
+          {/* 3 Finance KPI Cards linking to Keuangan pages */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <button
+              type="button"
+              onClick={() => navigate('/keuangan/omzet')}
+              className="bg-white hover:border-brand-light rounded-3xl p-6 border border-slate-200/80 shadow-sm text-left transition-all flex flex-col justify-between group"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Omzet Hari Ini
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <Coins className="w-5 h-5" />
+                </div>
+              </div>
+              <div>
+                <p className="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">
+                  {formatRupiah(todayNote?.omzet || 0)}
+                </p>
+                <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-between">
+                  <span>
+                    {todayNote ? `${todayNote.rotiTerjual} pcs tercatat` : 'Belum ada catatan hari ini'}
+                  </span>
+                  <span className="text-brand-dark font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
+                    Detail <ArrowRight className="w-3 h-3" />
+                  </span>
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/keuangan/arus-kas')}
+              className="bg-white hover:border-brand-light rounded-3xl p-6 border border-slate-200/80 shadow-sm text-left transition-all flex flex-col justify-between group"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Pengeluaran Hari Ini
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                  <Receipt className="w-5 h-5" />
+                </div>
+              </div>
+              <div>
+                <p className="text-2xl sm:text-3xl font-black text-red-700 tabular-nums">
+                  {formatRupiah(todayNote?.totalPengeluaran || 0)}
+                </p>
+                <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-between">
+                  <span>
+                    {todayNote
+                      ? `${todayNote.pengeluaran?.length || 0} pos belanja`
+                      : 'Belum ada catatan hari ini'}
+                  </span>
+                  <span className="text-brand-dark font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
+                    Detail <ArrowRight className="w-3 h-3" />
+                  </span>
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/keuangan/laba-rugi')}
+              className="bg-white hover:border-brand-light rounded-3xl p-6 border border-slate-200/80 shadow-sm text-left transition-all flex flex-col justify-between group"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Estimasi Laba Hari Ini
+                </span>
+                <div className="w-9 h-9 rounded-xl bg-brand-cream text-brand-dark flex items-center justify-center">
+                  <Wallet className="w-5 h-5" />
+                </div>
+              </div>
+              <div>
+                <p
+                  className={`text-2xl sm:text-3xl font-black tabular-nums ${
+                    (todayNote?.estimasiLaba || 0) >= 0 ? 'text-emerald-700' : 'text-red-700'
+                  }`}
+                >
+                  {formatRupiah(todayNote?.estimasiLaba || 0)}
+                </p>
+                <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-between">
+                  <span>
+                    {todayNote ? `Margin ${todayNote.margin.toFixed(1)}%` : 'Belum ada catatan hari ini'}
+                  </span>
+                  <span className="text-brand-dark font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
+                    Detail <ArrowRight className="w-3 h-3" />
+                  </span>
+                </p>
+              </div>
+            </button>
+          </div>
+
+          {/* Catatan Hari Ini + Perlu Dibeli / Disiapkan */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* Catatan Hari Ini Card */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <BookOpenCheck className="w-4 h-4 text-brand-dark" />
+                    <h3 className="font-bold text-base text-slate-800">Catatan Hari Ini</h3>
+                  </div>
+                  {todayNote ? (
+                    <div className="space-y-1">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Sudah diisi
+                      </span>
+                      <p className="text-xs text-slate-500">
+                        Diisi oleh <strong>{todayNote.createdBy}</strong> &bull;{' '}
+                        {formatDateTimeIndo(todayNote.updatedAt)}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                          isPastDueHour
+                            ? 'bg-red-100 text-red-800 border-red-300'
+                            : 'bg-amber-100 text-amber-800 border-amber-300'
+                        }`}
+                      >
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        Belum diisi
+                      </span>
+                      <p className="text-xs text-slate-500">
+                        {isPastDueHour
+                          ? `Sudah melewati batas jam ${NOTE_DUE_HOUR}:00 WIB dan catatan hari ini belum masuk.`
+                          : `Menunggu catatan tutup toko (batas pukul ${NOTE_DUE_HOUR}:00 WIB).`}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/catatan-harian')}
+                  className="text-xs font-bold text-brand-dark hover:underline shrink-0"
+                >
+                  Lihat Catatan
+                </button>
+              </div>
+
+              {/* 7-day strip */}
+              <div className="pt-2 border-t border-slate-100 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-500">7 Hari Terakhir</span>
+                  <span className="font-bold text-slate-700">
+                    Kelengkapan 30 hari: {noteStatus?.recordedCount || 0} dari{' '}
+                    {noteStatus?.totalDays || 30} hari
+                  </span>
+                </div>
+                <div className="grid grid-cols-7 gap-2">
+                  {last7Days.map((d) => (
+                    <div
+                      key={d.date}
+                      title={`${formatDateIndo(d.date)}: ${
+                        d.hasNote ? 'Sudah diisi' : 'Belum diisi'
+                      }`}
+                      className={`p-2 rounded-xl border text-center flex flex-col items-center gap-1 ${
+                        d.hasNote
+                          ? 'bg-emerald-50/70 border-emerald-200 text-emerald-700'
+                          : 'bg-slate-50 border-slate-200 text-slate-400'
+                      }`}
+                    >
+                      {d.hasNote ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Circle className="w-4 h-4 text-slate-300" />
+                      )}
+                      <span className="text-[10px] font-bold tabular-nums">
+                        {d.date.slice(8)}/{d.date.slice(5, 7)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Perlu Dibeli / Disiapkan Card */}
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ShoppingCart className="w-4 h-4 text-amber-600" />
+                  <h3 className="font-bold text-base text-slate-800">
+                    Perlu Dibeli / Disiapkan
+                  </h3>
+                </div>
+                {latestNote && (
+                  <span className="text-[11px] text-slate-400 font-semibold">
+                    Dari catatan {formatDateIndo(latestNote.date)}
+                  </span>
+                )}
+              </div>
+
+              {shoppingChecklist.length === 0 ? (
+                <p className="text-xs text-slate-400 italic py-4">
+                  Tidak ada barang kosong atau bahan dengan sisa 0 pada catatan terakhir.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {shoppingChecklist.map((item, idx) => (
+                    <div
+                      key={`${item.label}-${idx}`}
+                      className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-amber-50/60 border border-amber-200/80 text-xs"
+                    >
+                      <span className="font-bold text-slate-800">{item.label}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          item.source === 'Sisa 0'
+                            ? 'bg-red-100 text-red-700'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {item.source}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 2. Ringkasan Harian AI Card (INDEPENDENT LOADING & ERROR BOUNDARY) */}
       <div className="bg-gradient-to-br from-slate-900 to-brand-dark text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-slate-800 relative overflow-hidden">
