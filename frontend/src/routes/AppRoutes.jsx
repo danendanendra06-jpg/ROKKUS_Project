@@ -14,6 +14,9 @@ import RiwayatTransaksi from '../pages/RiwayatTransaksi';
 import StokTopping from '../pages/StokTopping';
 import Dashboard from '../pages/Dashboard';
 import CatatanHarian from '../pages/CatatanHarian';
+import KeuanganOmzet from '../pages/KeuanganOmzet';
+import KeuanganArusKas from '../pages/KeuanganArusKas';
+import KeuanganLabaRugi from '../pages/KeuanganLabaRugi';
 
 // Index redirect based on logged in role
 function RootRedirect() {
@@ -93,14 +96,40 @@ export default function AppRoutes() {
 
         {/* Finance & Daily Note routes (Gated by VITE_ENABLE_FINANCE) */}
         {FEATURES.FINANCE && (
-          <Route
-            path="/catatan-harian"
-            element={
-              <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.DAILY_NOTE_VIEW_ROLES}>
-                <CatatanHarian />
-              </ProtectedRoute>
-            }
-          />
+          <>
+            <Route
+              path="/catatan-harian"
+              element={
+                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.DAILY_NOTE_VIEW_ROLES}>
+                  <CatatanHarian />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/keuangan/omzet"
+              element={
+                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
+                  <KeuanganOmzet />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/keuangan/arus-kas"
+              element={
+                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
+                  <KeuanganArusKas />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/keuangan/laba-rugi"
+              element={
+                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
+                  <KeuanganLabaRugi />
+                </ProtectedRoute>
+              }
+            />
+          </>
         )}
       </Route>
 

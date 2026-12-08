@@ -8,7 +8,7 @@ import { TableSkeleton, CardSkeleton } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { useToast } from '../components/Toast';
-import { MENU_CATEGORIES } from '../config/constants';
+import { MENU_CATEGORIES, FEATURES } from '../config/constants';
 import {
   Plus,
   Search,
@@ -41,6 +41,7 @@ export default function DaftarStok() {
     name: '',
     category: MENU_CATEGORIES.ROTI_MANIS,
     tag: '',
+    harga: '',
   });
   const [menuFormError, setMenuFormError] = useState('');
   const [isSavingMenu, setIsSavingMenu] = useState(false);
@@ -129,6 +130,7 @@ export default function DaftarStok() {
       name: '',
       category: activeTab === 'Semua' ? MENU_CATEGORIES.ROTI_MANIS : activeTab,
       tag: '',
+      harga: '',
     });
     setMenuFormError('');
     setIsMenuModalOpen(true);
@@ -140,6 +142,8 @@ export default function DaftarStok() {
       name: item.name,
       category: item.category,
       tag: item.tag || '',
+      harga:
+        item.harga !== undefined && item.harga !== null ? String(item.harga) : '',
     });
     setMenuFormError('');
     setIsMenuModalOpen(true);
@@ -152,10 +156,27 @@ export default function DaftarStok() {
       return;
     }
 
+    if (FEATURES.FINANCE && menuForm.harga !== '') {
+      const parsedHarga = Number(menuForm.harga);
+      if (!Number.isInteger(parsedHarga) || parsedHarga < 0) {
+        setMenuFormError('Harga harus berupa rupiah bulat 0 atau lebih');
+        return;
+      }
+    }
+
+    const payload = {
+      name: menuForm.name,
+      category: menuForm.category,
+      tag: menuForm.tag,
+      ...(FEATURES.FINANCE
+        ? { harga: menuForm.harga === '' ? null : Number(menuForm.harga) }
+        : {}),
+    };
+
     try {
       setIsSavingMenu(true);
       if (editingMenu) {
-        const updated = await menuService.updateMenuItem(editingMenu.id, menuForm);
+        const updated = await menuService.updateMenuItem(editingMenu.id, payload);
         setMenuItems((prev) =>
           prev.map((m) =>
             m.id === updated.id
@@ -165,7 +186,7 @@ export default function DaftarStok() {
         );
         addToast(`Menu "${updated.name}" berhasil diubah!`, 'success');
       } else {
-        const created = await menuService.createMenuItem(menuForm);
+        const created = await menuService.createMenuItem(payload);
         setMenuItems((prev) => [...prev, created]);
         addToast(`Menu "${created.name}" berhasil ditambahkan!`, 'success');
       }
@@ -445,7 +466,7 @@ export default function DaftarStok() {
         title={editingMenu ? 'Ubah Menu' : 'Tambah Menu Baru'}
         icon={editingMenu ? Pencil : Plus}
       >
-        <form onSubmit={handleSaveMenu} className="space-y-4">
+        <form onSubmit={handleSaveMenu} noValidate className="space-y-4">
           {menuFormError && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
@@ -506,6 +527,34 @@ export default function DaftarStok() {
               <option value="Baru">Baru</option>
             </select>
           </div>
+
+          {FEATURES.FINANCE && (
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Harga (opsional)
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                  Rp
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={menuForm.harga}
+                  onChange={(e) => {
+                    setMenuForm({ ...menuForm, harga: e.target.value });
+                    if (menuFormError) setMenuFormError('');
+                  }}
+                  placeholder="Contoh: 15000"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-bold tabular-nums"
+                />
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Digunakan untuk estimasi omzet per produk di halaman Ringkasan Omzet.
+              </p>
+            </div>
+          )}
 
           <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
             <button
