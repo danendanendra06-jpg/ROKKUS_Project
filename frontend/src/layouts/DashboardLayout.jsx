@@ -14,6 +14,7 @@ import {
   TrendingUp,
   X,
   User,
+  Tags,
 } from 'lucide-react';
 
 export default function DashboardLayout() {
@@ -52,6 +53,11 @@ export default function DashboardLayout() {
           icon: Layers,
           badge: 'Tambahan',
         },
+        {
+          name: 'Referensi Bahan Baku',
+          to: '/referensi-bahan-baku',
+          icon: Tags,
+        },
       ]
     : [
         {
@@ -74,6 +80,11 @@ export default function DashboardLayout() {
           to: '/stok-topping',
           icon: Layers,
           badge: 'Tambahan',
+        },
+        {
+          name: 'Referensi Bahan Baku',
+          to: '/referensi-bahan-baku',
+          icon: Tags,
         },
       ];
 
