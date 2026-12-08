@@ -17,6 +17,7 @@ import CatatanHarian from '../pages/CatatanHarian';
 import KeuanganOmzet from '../pages/KeuanganOmzet';
 import KeuanganArusKas from '../pages/KeuanganArusKas';
 import KeuanganLabaRugi from '../pages/KeuanganLabaRugi';
+import KeuanganRekapBulanan from '../pages/KeuanganRekapBulanan';
 
 // Index redirect based on logged in role
 function RootRedirect() {
@@ -126,6 +127,14 @@ export default function AppRoutes() {
               element={
                 <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
                   <KeuanganLabaRugi />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/keuangan/rekap-bulanan"
+              element={
+                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
+                  <KeuanganRekapBulanan />
                 </ProtectedRoute>
               }
             />

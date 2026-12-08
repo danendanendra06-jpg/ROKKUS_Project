@@ -161,9 +161,9 @@ export default function DashboardLayout() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-brand-cream">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-brand-cream print:bg-white">
       {/* Mobile Header */}
-      <div className="lg:hidden flex items-center justify-between px-4 py-3 bg-brand-dark text-white border-b border-white/10 sticky top-0 z-40">
+      <div className="no-print lg:hidden flex items-center justify-between px-4 py-3 bg-brand-dark text-white border-b border-white/10 sticky top-0 z-40">
         <div className="flex items-center gap-2.5">
           <img src={logoImg} alt="Logo" className="w-8 h-8 object-contain" />
           <div>
@@ -195,12 +195,12 @@ export default function DashboardLayout() {
       )}
 
       {/* Desktop Sidebar (fixed dark green #386438) */}
-      <aside className="hidden lg:block w-64 bg-brand-dark shrink-0 h-screen sticky top-0 border-r border-white/10 shadow-sm">
+      <aside className="no-print hidden lg:block w-64 bg-brand-dark shrink-0 h-screen sticky top-0 border-r border-white/10 shadow-sm">
         {sidebarContent}
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full print:p-0 print:max-w-none">
         <Outlet />
       </main>
 
