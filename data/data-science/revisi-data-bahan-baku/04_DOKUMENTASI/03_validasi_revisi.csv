@@ -19,3 +19,5 @@ Template transaksi tunggal,PASS,Satu template transaksi aktif: skema ledger 13 k
 Template rekap bulanan tunggal,PASS,Satu template rekap aktif: skema 14 kolom dengan periode_bulan
 Stok minimum tidak menjadi angka baku,PASS,Kolom stok_minimum_pcs dikosongkan; keterangan sekitar 15 pcs tetap dicatat sebagai indikatif
 Data dictionary tanpa self-reference,PASS,240 definisi kolom dari CSV data/template yang dipertahankan; file dictionary dan validasi dikecualikan
+Target pembelian bulanan,PASS,50-70 pcs berlaku untuk total gabungan lima bahan baku; dikonfirmasi 9 Desember 2026
+Stok minimum indikatif,PASS,Sekitar 15 pcs bukan angka baku; kolom stok_minimum_pcs tetap kosong
