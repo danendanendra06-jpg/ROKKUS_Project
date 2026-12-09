@@ -1,0 +1,21 @@
+﻿pemeriksaan,status,bukti
+Master bahan baku,PASS,5 baris; 5 bahan terkonfirmasi
+Master publik,PASS,346 baris dipertahankan
+Arsip tidak relevan,PASS,11 baris arsip
+Kandidat kategori selai,PASS,172 kandidat setelah arsip dikecualikan
+Label arsip pada master,PASS,Seluruh baris arsip diberi label arsip
+Barcode tanpa akhiran .0,PASS,Format barcode disimpan sebagai teks
+Nama Butter asli,PASS,Nama mentah dipertahankan
+Snapshot Roti tersedia,PASS,Baris Roti ditambahkan dengan jumlah kosong
+Snapshot 6 item,PASS,6 baris snapshot
+Ledger mencakup semua event,PASS,14 event: 5 keluar + 3 pembelian + 6 snapshot
+Pembelian tanpa kuantitas tetap kosong,PASS,Nominal pembelian tidak diubah menjadi kuantitas
+Simulasi dipisahkan,PASS,6 skenario simulasi terpisah
+Data aktual tidak dicampur simulasi,PASS,Ledger hanya memuat data aktual
+Rekap bulanan tidak mengarang stok akhir,PASS,Stok akhir kosong sampai data lengkap
+Dictionary lengkap untuk CSV,PASS,265 definisi kolom; seluruh CSV data/template yang dipertahankan
+Barcode pada file arsip,PASS,Seluruh kolom barcode pada 11 baris arsip tidak memiliki akhiran .0
+Template transaksi tunggal,PASS,Satu template transaksi aktif: skema ledger 13 kolom; versi lama dihapus
+Template rekap bulanan tunggal,PASS,Satu template rekap aktif: skema 14 kolom dengan periode_bulan
+Stok minimum tidak menjadi angka baku,PASS,Kolom stok_minimum_pcs dikosongkan; keterangan sekitar 15 pcs tetap dicatat sebagai indikatif
+Data dictionary tanpa self-reference,PASS,240 definisi kolom dari CSV data/template yang dipertahankan; file dictionary dan validasi dikecualikan

@@ -1,0 +1,11 @@
+﻿file,kolom,tipe,deskripsi
+01_master_5_bahan_baku_terkonfirmasi.csv,id_bahan_baku_rokkus,string,ID internal baru RM001-RM005; tidak mengubah ID BB001-BB018 historis.
+01_master_5_bahan_baku_terkonfirmasi.csv,nama_bahan_baku,string,Nama bahan yang disebut pasti oleh UMKM.
+01_master_5_bahan_baku_terkonfirmasi.csv,satuan,string,Semua dihitung pcs sesuai konfirmasi UMKM.
+01_master_5_bahan_baku_terkonfirmasi.csv,stok_minimum_pcs,integer,15 pcs sesuai informasi UMKM.
+02_barang_keluar_aktual_2026-12-07.csv,jumlah_keluar,number/null,Jumlah yang tercatat; null berarti jumlah tidak disebutkan.
+02_pembelian_tambahan_aktual_2026-12-07.csv,nominal_pembelian,number,Nominal pengeluaran pembelian; bukan kuantitas masuk.
+02_pembelian_tambahan_aktual_2026-12-07.csv,jumlah_masuk,number/null,Tidak tersedia dalam laporan; tidak boleh diisi dari nominal rupiah.
+03_snapshot_stok_item_lain_2026-12-07.csv,jumlah_sisa,number,"Angka pertama pada format x dari y, dikonfirmasi sebagai stok tersisa."
+03_snapshot_stok_item_lain_2026-12-07.csv,jumlah_pembanding,number,"Angka kedua pada format x dari y, dikonfirmasi sebagai stok awal/pembanding."
+02_master_346_dengan_scope_revisi.csv,status_relevansi_terhadap_5_bahan_terkonfirmasi,category,Kandidat kategori selai atau di luar lingkup lima bahan terkonfirmasi.

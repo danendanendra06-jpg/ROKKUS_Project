@@ -1,0 +1,4 @@
+﻿id_transaksi,tanggal,nama_item_sebagaimana_dicatat,id_bahan_baku_master,nominal_pembelian,jumlah_masuk,satuan_jumlah,satuan_nominal,status_data,catatan,status_pemetaan,jumlah_masuk_status
+TXIN-20261207-001,2026-12-07,Beef,BELUM_DIPETAKAN,38000,,TIDAK_TERCATAT,Rp,PEMBELIAN_TAMBAHAN_AKTUAL; JUMLAH_TIDAK_DICATAT,UMKM menjelaskan bagian Pengeluaran adalah pembelian tambahan saat barang habis/mulai habis. Item Beef tidak termasuk daftar 5 bahan terkonfirmasi.,BELUM_DIPETAKAN_KE_5_BAHAN,TIDAK_DICATAT
+TXIN-20261207-002,2026-12-07,Saos,BELUM_DIPETAKAN,15000,,TIDAK_TERCATAT,Rp,PEMBELIAN_TAMBAHAN_AKTUAL; JUMLAH_TIDAK_DICATAT,Item tidak termasuk daftar 5 bahan terkonfirmasi.,BELUM_DIPETAKAN_KE_5_BAHAN,TIDAK_DICATAT
+TXIN-20261207-003,2026-12-07,Gas,BELUM_DIPETAKAN,20000,,TIDAK_TERCATAT,Rp,PEMBELIAN_TAMBAHAN_AKTUAL; JUMLAH_TIDAK_DICATAT,"Gas merupakan kebutuhan operasional, bukan salah satu dari 5 bahan baku terkonfirmasi.",BELUM_DIPETAKAN_KE_5_BAHAN,TIDAK_DICATAT
