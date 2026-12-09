@@ -48,7 +48,7 @@ Data-Science/
 │   ├── raw/
 │   │   ├── master_produk_rokkus.csv
 │   │   ├── stok_awal.csv
-│   │   ├── transaksi_stok.csv
+│   │   └── transaksi_stok.csv
 │   ├── dictionary/
 │   │   ├── data_dictionary_dataset_bahan_baku_final.csv
 │   │   ├── data_dictionary_produk_jadi.csv
@@ -61,20 +61,33 @@ Data-Science/
 │       ├── hasil_klasifikasi_stok_rokkus.csv
 │       └── ringkasan_stok_rokkus.csv
 ├── outputs/
-│   ├── dashboard_summary_rokkus.csv
-│   ├── grafik_distribusi_status.png
-│   ├── grafik_stok_masuk_keluar.png
-│   ├── grafik_stok_per_kategori.png
-│   ├── eda_perbandingan_stok_produk.png
-│   ├── eda_status_bahan_baku.png
-│   ├── eda_status_produk_jadi.png
-│   ├── eda_stok_akhir_bahan_baku.png
-│   ├── eda_stok_produk_per_kategori.png
-│   ├── hasil_pengujian_fungsional.csv
-│   └── hasil_pengujian_dataset_final.csv
+│   ├── visualisasi/
+│   │   ├── eda_perbandingan_stok_produk.png
+│   │   ├── eda_status_bahan_baku.png
+│   │   ├── eda_status_produk_jadi.png
+│   │   ├── eda_stok_akhir_bahan_baku.png
+│   │   ├── eda_stok_produk_per_kategori.png
+│   │   ├── grafik_distribusi_status.png
+│   │   ├── grafik_stok_masuk_keluar.png
+│   │   └── grafik_stok_per_kategori.png
+│   ├── pengujian/
+│   │   ├── hasil_pengujian_dataset_final.csv
+│   │   └── hasil_pengujian_fungsional.csv
+│   ├── integrasi/
+│   │   ├── DOKUMENTASI_KESIAPAN_INTEGRASI_DATA_SCIENCE.md
+│   │   ├── hasil_analisis_stok_bahan_baku_aktual.json
+│   │   └── README_INTEGRASI_DATA_SCIENCE.md
+│   └── dashboard_summary_rokkus.csv
+├── rokkus-dashboard/
+│   ├── .streamlit/
+│   ├── assets/
+│   ├── documentation/
+│   ├── tests/
+│   ├── utils/
+│   └── views/
 ├── requirements.txt
 └── README.md
-```
+``````
 
 ## 5. Notebook
 
@@ -246,24 +259,30 @@ Pengujian perlu dijalankan kembali apabila dataset, proses preprocessing, atau a
 
 ## 11. Output
 
-Folder `outputs/` digunakan untuk menyimpan hasil pengolahan, visualisasi, dan pengujian, meliputi:
+Folder `outputs/` digunakan untuk menyimpan hasil pengolahan, visualisasi, pengujian, dan kebutuhan integrasi.
 
-- `dashboard_summary_rokkus.csv`: ringkasan jumlah produk, stok akhir, stok masuk, stok keluar, dan distribusi status stok.
-- `grafik_stok_per_kategori.png`: visualisasi total stok akhir berdasarkan kategori.
-- `grafik_stok_masuk_keluar.png`: visualisasi perbandingan stok masuk dan stok keluar berdasarkan kategori.
-- `grafik_distribusi_status.png`: visualisasi distribusi status stok produk.
-- `eda_perbandingan_stok_produk.png`: visualisasi perbandingan stok produk.
-- `eda_status_bahan_baku.png`: visualisasi status stok bahan baku.
-- `eda_status_produk_jadi.png`: visualisasi status stok produk jadi.
-- `eda_stok_akhir_bahan_baku.png`: visualisasi stok akhir bahan baku.
-- `eda_stok_produk_per_kategori.png`: visualisasi stok produk berdasarkan kategori.
-- `hasil_pengujian_fungsional.csv`: hasil pengujian fungsional Data Preparation.
-- `hasil_pengujian_dataset_final.csv`: hasil pengujian dataset Data Science.
+### Ringkasan Dashboard
 
-Seluruh output merupakan hasil pengolahan dataset sintetis dan disiapkan sebagai bahan pendukung pengembangan serta diskusi integrasi dengan tim Full-stack dan Gen AI.
+- `outputs/dashboard_summary_rokkus.csv`: ringkasan jumlah produk, stok akhir, stok masuk, stok keluar, dan distribusi status stok.
 
----
+### Visualisasi
 
-**Project:** Pengembangan Aplikasi Pengelolaan dan Pemantauan Stok Harian Terintegrasi pada UMKM ROKKUS Mardani Raya
+- `outputs/visualisasi/grafik_stok_per_kategori.png`: visualisasi total stok akhir berdasarkan kategori.
+- `outputs/visualisasi/grafik_stok_masuk_keluar.png`: visualisasi perbandingan stok masuk dan stok keluar berdasarkan kategori.
+- `outputs/visualisasi/grafik_distribusi_status.png`: visualisasi distribusi status stok produk.
+- `outputs/visualisasi/eda_perbandingan_stok_produk.png`: visualisasi perbandingan stok produk.
+- `outputs/visualisasi/eda_status_bahan_baku.png`: visualisasi status stok bahan baku.
+- `outputs/visualisasi/eda_status_produk_jadi.png`: visualisasi status stok produk jadi.
+- `outputs/visualisasi/eda_stok_akhir_bahan_baku.png`: visualisasi stok akhir bahan baku.
+- `outputs/visualisasi/eda_stok_produk_per_kategori.png`: visualisasi stok produk berdasarkan kategori.
 
-**Divisi:** Data Science
+### Pengujian
+
+- `outputs/pengujian/hasil_pengujian_fungsional.csv`: hasil pengujian fungsional Data Preparation.
+- `outputs/pengujian/hasil_pengujian_dataset_final.csv`: hasil pengujian dataset Data Science.
+
+### Integrasi
+
+Folder `outputs/integrasi/` menyimpan dokumentasi kesiapan integrasi, hasil analisis stok bahan baku aktual, dan README pendukung integrasi.
+
+Seluruh output analisis dataset sintetis disiapkan sebagai bahan pendukung pengembangan serta diskusi integrasi dengan tim Full-stack dan Gen AI. Hasil analisis stok bahan baku aktual disimpan terpisah pada folder integrasi.

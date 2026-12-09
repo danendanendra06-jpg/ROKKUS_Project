@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 STATUS_ORDER = ["Safe", "Low", "Empty"]  # skema utama status stok produk jadi
 LOW_MAX = 5  # Low = stok akhir 1..5, Empty = 0, Safe = > 5
@@ -78,8 +78,11 @@ DATE_COLUMNS = {
 
 # --------------------------------------------------------------------------- baca & tipe data
 def read_original(key: str) -> pd.DataFrame:
-    """Membaca CSV asli dari folder data/ (file asli tidak pernah diubah)."""
-    return pd.read_csv(DATA_DIR / DATASETS[key]["file"])
+    """Membaca CSV asli dari folder data/raw atau data/processed."""
+    folder = "raw" if key == "transaksi" else "processed"
+    file_path = DATA_DIR / folder / DATASETS[key]["file"]
+
+    return pd.read_csv(file_path)
 
 
 def prepare(key: str, df: pd.DataFrame) -> pd.DataFrame:
