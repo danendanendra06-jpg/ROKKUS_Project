@@ -39,55 +39,54 @@ Bagian Data Science mendukung pengembangan aplikasi pengelolaan dan pemantauan s
 
 ## 4. Struktur Folder
 
+Struktur berikut mengikuti kondisi folder yang tersedia pada repository.
+
 ```text
-Data-Science/
-├── notebooks/
-│   ├── ROKKUS_Data_Preparation.ipynb
-│   └── ROKKUS_Data_Science.ipynb
-├── data/
-│   ├── raw/
-│   │   ├── master_produk_rokkus.csv
-│   │   ├── stok_awal.csv
-│   │   └── transaksi_stok.csv
-│   ├── dictionary/
-│   │   ├── data_dictionary_dataset_bahan_baku_final.csv
-│   │   ├── data_dictionary_produk_jadi.csv
-│   │   ├── data_dictionary_stok_rokkus_final.csv
-│   │   └── data_dictionary_transaksi_produk.csv
-│   └── processed/
-│       ├── dataset_bahan_baku_final.csv
-│       ├── dataset_produk_jadi_final.csv
-│       ├── dataset_stok_rokkus_final.csv
-│       ├── hasil_klasifikasi_stok_rokkus.csv
-│       └── ringkasan_stok_rokkus.csv
-├── outputs/
-│   ├── visualisasi/
-│   │   ├── eda_perbandingan_stok_produk.png
-│   │   ├── eda_status_bahan_baku.png
-│   │   ├── eda_status_produk_jadi.png
-│   │   ├── eda_stok_akhir_bahan_baku.png
-│   │   ├── eda_stok_produk_per_kategori.png
-│   │   ├── grafik_distribusi_status.png
-│   │   ├── grafik_stok_masuk_keluar.png
-│   │   └── grafik_stok_per_kategori.png
-│   ├── pengujian/
-│   │   ├── hasil_pengujian_dataset_final.csv
-│   │   └── hasil_pengujian_fungsional.csv
-│   ├── integrasi/
-│   │   ├── DOKUMENTASI_KESIAPAN_INTEGRASI_DATA_SCIENCE.md
-│   │   ├── hasil_analisis_stok_bahan_baku_aktual.json
-│   │   └── README_INTEGRASI_DATA_SCIENCE.md
-│   └── dashboard_summary_rokkus.csv
-├── rokkus-dashboard/
-│   ├── .streamlit/
-│   ├── assets/
-│   ├── documentation/
-│   ├── tests/
-│   ├── utils/
-│   └── views/
-├── requirements.txt
-└── README.md
-``````
+data-science/
+ ├── data/
+ │   ├── raw/                         # Dataset sumber untuk proses Data Preparation
+ │   ├── dictionary/                  # Data dictionary dataset utama
+ │   └── processed/                   # Dataset hasil pengolahan/final yang digunakan aplikasi
+ ├── notebooks/
+ │   ├── ROKKUS_Data_Preparation.ipynb
+ │   └── ROKKUS_Data_Science.ipynb
+ ├── outputs/
+ │   ├── visualisasi/                 # 8 file visualisasi EDA
+ │   ├── pengujian/                   # 2 file hasil pengujian dataset/fungsional
+ │   ├── integrasi/                   # Dokumentasi dan hasil analisis untuk integrasi
+ │   └── dashboard_summary_rokkus.csv
+ ├── revisi-data-bahan-baku/          # File revisi, validasi, dan analisis bahan baku
+ │   ├── 01_MASTER_DAN_REFERENSI/
+ │   ├── 02_DATA_OPERASIONAL_AKTUAL/
+ │   ├── 03_TEMPLATE_DAN_SIMULASI/
+ │   ├── 04_DOKUMENTASI/
+ │   ├── 05_SIMULASI_UJI/
+ │   ├── 06_HASIL_SELEKSI/
+ │   └── 07_ANALISIS_STOK_AKTUAL/
+ ├── rokkus-dashboard/
+ │   ├── .streamlit/
+ │   ├── assets/
+ │   ├── documentation/
+ │   │   └── screenshots/
+ │   ├── utils/
+ │   ├── views/
+ │   ├── app.py
+ │   ├── README.md
+ │   └── requirements.txt
+ ├── requirements.txt
+ └── README.md
+```
+
+### Pengelompokan File
+
+- **Data sumber:** `data/raw/` menyimpan master produk, stok awal, dan transaksi stok yang digunakan pada proses Data Preparation.
+- **Data hasil pengolahan:** `data/processed/` menyimpan dataset produk jadi, bahan baku, stok, klasifikasi, dan ringkasan yang menjadi sumber data utama dashboard atau integrasi.
+- **Revisi dan validasi bahan baku:** `revisi-data-bahan-baku/` menyimpan master/referensi revisi, data operasional aktual yang tersedia, template, dokumentasi audit, hasil seleksi, serta analisis stok aktual. Folder ini dipisahkan dari dataset sintetis utama agar konteks data aktual dan data simulasi tidak tercampur.
+- **Arsip kandidat:** kandidat referensi yang tidak relevan tetap disimpan secara teridentifikasi pada `revisi-data-bahan-baku/01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv`; file ini bukan dataset final.
+- **Output:** `outputs/visualisasi/`, `outputs/pengujian/`, dan `outputs/integrasi/` memisahkan hasil berdasarkan jenis pemakaiannya.
+- **Dashboard:** `rokkus-dashboard/` berisi aplikasi Streamlit, komponen tampilan, dokumentasi pengujian, dan fungsi pembacaan/pengolahan data. Dataset tidak disalin lagi ke folder dashboard; dashboard membaca sumber dari `data/raw/` dan `data/processed/`.
+
+Tidak dibuat folder arsip umum baru karena pada struktur repository saat ini tidak ditemukan kumpulan file lama terpisah yang aman untuk dipindahkan tanpa pemeriksaan penggunaan. File revisi dan kandidat arsip yang memang teridentifikasi tetap dipertahankan pada folder revisi.
 
 ## 5. Notebook
 
