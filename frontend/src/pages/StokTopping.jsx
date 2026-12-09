@@ -22,6 +22,7 @@ import {
   TOPPING_UNITS,
   FEATURES,
   COUNTABLE_INGREDIENT_PRESETS,
+  COUNTABLE_INGREDIENT_ALIASES,
 } from '../config/constants';
 import {
   Plus,
@@ -114,9 +115,26 @@ export default function StokTopping() {
     loadToppings();
   }, []);
 
-  // Filtered Toppings
+  // Pisahkan Bahan Non-Hitung dari Bahan Terhitung (termasuk alias seperti Telur / Telur Ayam)
+  const countableSet = useMemo(() => {
+    const set = new Set(COUNTABLE_INGREDIENT_ALIASES.map((n) => n.trim().toLowerCase()));
+    (latestNote?.stokBahanTerhitung || []).forEach((row) => {
+      const n = String(row?.nama || '').trim().toLowerCase();
+      if (n) set.add(n);
+    });
+    return set;
+  }, [latestNote]);
+
+  const nonCountableToppings = useMemo(() => {
+    if (!FEATURES.FINANCE) return toppings;
+    return toppings.filter(
+      (top) => !countableSet.has(String(top.name || '').trim().toLowerCase())
+    );
+  }, [toppings, countableSet]);
+
+  // Filtered Toppings (hanya Bahan Non-Hitung saat FEATURES.FINANCE aktif)
   const filteredToppings = useMemo(() => {
-    return toppings.filter((top) => {
+    return nonCountableToppings.filter((top) => {
       const matchSearch = (top.name || '')
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
@@ -125,23 +143,23 @@ export default function StokTopping() {
         statusFilter === 'Semua' ? true : itemStatus === statusFilter;
       return matchSearch && matchStatus;
     });
-  }, [toppings, searchQuery, statusFilter]);
+  }, [nonCountableToppings, searchQuery, statusFilter]);
 
-  // Status counters
+  // Status counters dihitung dari Bahan Non-Hitung yang tersisa
   const statusCounts = useMemo(() => {
     return {
-      Semua: toppings.length,
-      [TOPPING_STATUS.AMAN]: toppings.filter(
+      Semua: nonCountableToppings.length,
+      [TOPPING_STATUS.AMAN]: nonCountableToppings.filter(
         (t) => formatManualStatus(t.status) === TOPPING_STATUS.AMAN
       ).length,
-      [TOPPING_STATUS.HAMPIR_HABIS]: toppings.filter(
+      [TOPPING_STATUS.HAMPIR_HABIS]: nonCountableToppings.filter(
         (t) => formatManualStatus(t.status) === TOPPING_STATUS.HAMPIR_HABIS
       ).length,
-      [TOPPING_STATUS.HABIS]: toppings.filter(
+      [TOPPING_STATUS.HABIS]: nonCountableToppings.filter(
         (t) => formatManualStatus(t.status) === TOPPING_STATUS.HABIS
       ).length,
     };
-  }, [toppings]);
+  }, [nonCountableToppings]);
 
   // Perubahan Status Manual oleh Pemilik
   const handleStatusChange = async (toppingId, newStatus) => {
@@ -337,12 +355,7 @@ export default function StokTopping() {
                 <Layers className="w-5 h-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-800">Bahan Terhitung</h2>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/20 text-brand-dark border border-brand-accent/30">
-                    Fitur usulan
-                  </span>
-                </div>
+                <h2 className="text-lg font-bold text-slate-800">Bahan Terhitung</h2>
                 <p className="text-xs text-slate-500">
                   {latestNote
                     ? `Kondisi terakhir dari Catatan Harian tanggal ${formatDateIndo(latestNote.date)}`
