@@ -283,29 +283,41 @@ documentation/
 
 ## 7. Struktur Folder Project
 
-Struktur folder utama dashboard adalah sebagai berikut:
+Dashboard berada di dalam folder `data/data-science/rokkus-dashboard/`. Dataset sumber tidak disimpan ulang di dalam folder dashboard. Seluruh dataset dibaca dari folder data kanonis milik Data Science agar tidak ada salinan CSV tambahan.
 
 ```text
-rokkus-dashboard/
-├── app.py
-├── requirements.txt
-├── README.md
-├── .streamlit/
-│   └── config.toml
-├── assets/
-│   └── style.css
-├── data/
-│   └── CSV dataset sumber
-├── documentation/
-│   ├── hasil_pengujian_dashboard.md
-│   └── screenshots/
-├── utils/
-│   ├── data.py
-│   ├── insights.py
-│   ├── state.py
-│   └── ui.py
-└── views/
-    └── halaman dashboard
+ROKKUS_Project/
+└── data/
+    └── data-science/
+        ├── data/
+        │   ├── raw/
+        │   │   └── transaksi_stok.csv
+        │   └── processed/
+        │       ├── dataset_stok_rokkus_final.csv
+        │       ├── dataset_produk_jadi_final.csv
+        │       └── dataset_bahan_baku_final.csv
+        └── rokkus-dashboard/
+            ├── app.py
+            ├── requirements.txt
+            ├── README.md
+            ├── .streamlit/
+            │   └── config.toml
+            ├── assets/
+            │   └── style.css
+            ├── documentation/
+            │   ├── hasil_pengujian_dashboard.md
+            │   └── screenshots/
+            ├── utils/
+            │   ├── data.py
+            │   ├── insights.py
+            │   ├── state.py
+            │   └── ui.py
+            └── views/
+                ├── data_explorer.py
+                ├── overview.py
+                ├── product_inventory.py
+                ├── raw_material.py
+                └── transaction_analysis.py
 ```
 
 Keterangan:
@@ -316,15 +328,13 @@ Keterangan:
 | `requirements.txt` | Daftar library Python yang dibutuhkan |
 | `.streamlit/config.toml` | Konfigurasi tema dashboard |
 | `assets/style.css` | Pengaturan tampilan dan CSS custom |
-| `data/` | Penyimpanan dataset CSV |
-| `documentation/` | Dokumentasi hasil pengujian dan screenshot |
-| `utils/data.py` | Membaca, memvalidasi, dan menggabungkan data |
-| `utils/insights.py` | Membuat insight otomatis |
-| `utils/state.py` | Mengelola akses data dan session state upload |
-| `utils/ui.py` | Komponen tampilan dan tema grafik |
-| `views/` | Berisi halaman-halaman dashboard |
+| `../data/raw/` | Dataset transaksi sumber yang dibaca dashboard |
+| `../data/processed/` | Dataset final produk jadi dan bahan baku yang dibaca dashboard |
+| `documentation/` | Dokumentasi pengujian dan screenshot |
+| `utils/` | Fungsi pembacaan, validasi, pengolahan data, dan komponen UI |
+| `views/` | Halaman-halaman dashboard |
 
-Folder halaman menggunakan nama `views/`, bukan `pages/`, agar Streamlit tidak membuat navigasi otomatis kedua.
+Lokasi dataset ditentukan secara relatif dari file `utils/data.py`, sehingga dashboard tetap membaca folder data kanonis meskipun dijalankan dari direktori dashboard. File CSV tidak perlu disalin ke dalam `rokkus-dashboard/`.
 
 ## 8. Cara Menjalankan Dashboard
 

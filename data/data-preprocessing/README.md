@@ -40,6 +40,10 @@ data-preprocessing/
     └── ringkasan_status_stok.csv
 ```
 
+### Hubungan dengan Dataset Final Data Science
+
+File `data/processed/dataset_stok_rokkus_clean.csv` merupakan keluaran tahap preprocessing. Dataset `data/data-science/data/processed/dataset_stok_rokkus_final.csv` merupakan salinan hasil yang digunakan pada tahap Data Science dan dashboard. Pada versi repository ini, isi kedua file identik; keduanya dipertahankan sebagai keluaran/handoff masing-masing tahap agar notebook preprocessing tetap dapat dijalankan dan hasil tahapannya dapat diperiksa secara mandiri. Jangan menghapus atau memindahkan salah satunya tanpa memperbarui notebook dan dokumentasi yang terkait.
+
 ## Tahapan Pengolahan
 
 1.  Import library dan pemuatan dataset.
