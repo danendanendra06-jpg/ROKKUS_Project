@@ -161,7 +161,6 @@ Project ini memakai dua skema status untuk produk jadi dengan tujuan berbeda. Ke
 
 | Skema | File | Aturan | Hasil |
 |---|---|---|---|
-| Batas tetap (utama, untuk integrasi aplikasi) | `dataset_stok_rokkus_final.csv`, `hasil_klasifikasi_stok_rokkus.csv`, `dashboard_summary_rokkus.csv` | Empty = 0, Low = 1-5, Safe > 5 | Safe 16, Low 8, Empty 5 |
 | Batas per produk (`min_stock`) | `dataset_produk_jadi_final.csv`, notebook `ROKKUS_Data_Science.ipynb` | Habis = 0, Menipis <= min_stock, Aman > min_stock | Aman 20, Menipis 4, Habis 5 |
 
 Pemetaan antar skema:
