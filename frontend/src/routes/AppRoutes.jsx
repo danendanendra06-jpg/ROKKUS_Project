@@ -14,9 +14,6 @@ import RiwayatTransaksi from '../pages/RiwayatTransaksi';
 import StokTopping from '../pages/StokTopping';
 import Dashboard from '../pages/Dashboard';
 import CatatanHarian from '../pages/CatatanHarian';
-import KeuanganOmzet from '../pages/KeuanganOmzet';
-import KeuanganArusKas from '../pages/KeuanganArusKas';
-import KeuanganLabaRugi from '../pages/KeuanganLabaRugi';
 import KeuanganRekapBulanan from '../pages/KeuanganRekapBulanan';
 
 // Index redirect based on logged in role
@@ -107,30 +104,6 @@ export default function AppRoutes() {
               }
             />
             <Route
-              path="/keuangan/omzet"
-              element={
-                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
-                  <KeuanganOmzet />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/keuangan/arus-kas"
-              element={
-                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
-                  <KeuanganArusKas />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/keuangan/laba-rugi"
-              element={
-                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
-                  <KeuanganLabaRugi />
-                </ProtectedRoute>
-              }
-            />
-            <Route
               path="/keuangan/rekap-bulanan"
               element={
                 <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
@@ -138,6 +111,9 @@ export default function AppRoutes() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/keuangan/omzet" element={<Navigate to="/keuangan/rekap-bulanan" replace />} />
+            <Route path="/keuangan/arus-kas" element={<Navigate to="/keuangan/rekap-bulanan" replace />} />
+            <Route path="/keuangan/laba-rugi" element={<Navigate to="/keuangan/rekap-bulanan" replace />} />
           </>
         )}
       </Route>

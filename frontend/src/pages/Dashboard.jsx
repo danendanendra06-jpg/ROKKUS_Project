@@ -194,6 +194,9 @@ export default function Dashboard() {
 
   const todayNote = noteStatus?.todayNote || null;
   const latestNote = noteStatus?.latestNote || null;
+  const todayToppingExpense = Number(noteStatus?.todayToppingExpense || 0);
+  const todayTotalExpense = (todayNote?.totalPengeluaran || 0) + todayToppingExpense;
+  const todayEstimasiLaba = (todayNote?.omzet || 0) - todayTotalExpense;
   const isPastDueHour = new Date().getHours() >= NOTE_DUE_HOUR;
   const last7Days = (noteStatus?.days || []).slice(-7);
 
@@ -315,11 +318,11 @@ export default function Dashboard() {
       {/* 1B. Finance & Daily Note Integration Cards (VITE_ENABLE_FINANCE) */}
       {FEATURES.FINANCE && (
         <div className="space-y-5">
-          {/* 3 Finance KPI Cards linking to Keuangan pages */}
+          {/* 3 Finance KPI Cards linking to Rekap Bulanan */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <button
               type="button"
-              onClick={() => navigate('/keuangan/omzet')}
+              onClick={() => navigate('/keuangan/rekap-bulanan')}
               className="bg-white hover:border-brand-light rounded-3xl p-6 border border-slate-200/80 shadow-sm text-left transition-all flex flex-col justify-between group"
             >
               <div className="flex items-center justify-between mb-3">
@@ -339,7 +342,7 @@ export default function Dashboard() {
                     {todayNote ? `${todayNote.rotiTerjual} pcs tercatat` : 'Belum ada catatan hari ini'}
                   </span>
                   <span className="text-brand-dark font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
-                    Detail <ArrowRight className="w-3 h-3" />
+                    Rekap <ArrowRight className="w-3 h-3" />
                   </span>
                 </p>
               </div>
@@ -347,7 +350,7 @@ export default function Dashboard() {
 
             <button
               type="button"
-              onClick={() => navigate('/keuangan/arus-kas')}
+              onClick={() => navigate('/keuangan/rekap-bulanan')}
               className="bg-white hover:border-brand-light rounded-3xl p-6 border border-slate-200/80 shadow-sm text-left transition-all flex flex-col justify-between group"
             >
               <div className="flex items-center justify-between mb-3">
@@ -360,16 +363,18 @@ export default function Dashboard() {
               </div>
               <div>
                 <p className="text-2xl sm:text-3xl font-black text-red-700 tabular-nums">
-                  {formatRupiah(todayNote?.totalPengeluaran || 0)}
+                  {formatRupiah(todayTotalExpense)}
                 </p>
                 <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-between">
                   <span>
-                    {todayNote
-                      ? `${todayNote.pengeluaran?.length || 0} pos belanja`
+                    {todayNote || todayToppingExpense > 0
+                      ? `${todayNote?.pengeluaran?.length || 0} pos ops${
+                          todayToppingExpense > 0 ? ' + belanja topping' : ''
+                        }`
                       : 'Belum ada catatan hari ini'}
                   </span>
                   <span className="text-brand-dark font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
-                    Detail <ArrowRight className="w-3 h-3" />
+                    Rekap <ArrowRight className="w-3 h-3" />
                   </span>
                 </p>
               </div>
@@ -377,7 +382,7 @@ export default function Dashboard() {
 
             <button
               type="button"
-              onClick={() => navigate('/keuangan/laba-rugi')}
+              onClick={() => navigate('/keuangan/rekap-bulanan')}
               className="bg-white hover:border-brand-light rounded-3xl p-6 border border-slate-200/80 shadow-sm text-left transition-all flex flex-col justify-between group"
             >
               <div className="flex items-center justify-between mb-3">
@@ -391,17 +396,23 @@ export default function Dashboard() {
               <div>
                 <p
                   className={`text-2xl sm:text-3xl font-black tabular-nums ${
-                    (todayNote?.estimasiLaba || 0) >= 0 ? 'text-emerald-700' : 'text-red-700'
+                    todayEstimasiLaba >= 0 ? 'text-emerald-700' : 'text-red-700'
                   }`}
                 >
-                  {formatRupiah(todayNote?.estimasiLaba || 0)}
+                  {formatRupiah(todayEstimasiLaba)}
                 </p>
                 <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-between">
                   <span>
-                    {todayNote ? `Margin ${todayNote.margin.toFixed(1)}%` : 'Belum ada catatan hari ini'}
+                    {todayNote
+                      ? `Margin ${
+                          todayNote.omzet > 0
+                            ? ((todayEstimasiLaba / todayNote.omzet) * 100).toFixed(1)
+                            : '0.0'
+                        }%`
+                      : 'Belum ada catatan hari ini'}
                   </span>
                   <span className="text-brand-dark font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
-                    Detail <ArrowRight className="w-3 h-3" />
+                    Rekap <ArrowRight className="w-3 h-3" />
                   </span>
                 </p>
               </div>

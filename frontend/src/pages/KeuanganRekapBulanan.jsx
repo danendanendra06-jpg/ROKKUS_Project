@@ -18,6 +18,7 @@ import {
   Award,
   Layers,
   AlertCircle,
+  AlertTriangle,
   PackageX,
 } from 'lucide-react';
 
@@ -119,9 +120,6 @@ export default function KeuanganRekapBulanan() {
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Analitik Keuangan
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/20 text-brand-dark border border-brand-accent/30">
-              Fitur usulan
-            </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800">
             Rekap Bulanan
@@ -171,6 +169,9 @@ export default function KeuanganRekapBulanan() {
           </span>
           <p className="text-2xl font-black text-red-700 tabular-nums">
             {formatRupiah(summary.totalPengeluaran || 0)}
+          </p>
+          <p className="text-[11px] text-slate-500 tabular-nums">
+            Ops {formatRupiah(summary.totalOperasional || 0)} + Bahan {formatRupiah(summary.totalBelanjaTopping || 0)}
           </p>
           <ChangeBadge change={changes.pengeluaran} invertTone />
         </div>
@@ -237,11 +238,19 @@ export default function KeuanganRekapBulanan() {
             <div className="px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
               <span className="text-slate-500 block">Indikator Roti Habis</span>
               <span className="font-black text-slate-800 tabular-nums">
-                {data?.soldOutDays || 0} hari (Terjual = Dibawa)
+                {data?.soldOutDays || 0} hari (Terjual &ge; Pasokan)
               </span>
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Permanent Notice Banner */}
+      <div className="print-container p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-amber-900 flex items-start gap-3">
+        <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
+        <p className="text-xs sm:text-sm font-medium leading-relaxed">
+          Total pengeluaran menggabungkan pengeluaran operasional dari Catatan Harian dan biaya pembelian bahan dari Stok Topping. Belum termasuk biaya tetap seperti sewa, gaji, dan lainnya. Bukan laporan keuangan resmi.
+        </p>
       </div>
 
       {/* Empty State if no notes at all in month */}
