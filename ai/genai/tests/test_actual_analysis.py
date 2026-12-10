@@ -183,3 +183,25 @@ async def test_concurrent_daily_summary_requests():
             assert all(r.status_code == 200 for r in responses)
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_mixed_clause_hallucination_rejected_and_disclaimer_consistency():
+    from datetime import date
+    from src.schemas.summary import DailyStockItemInput, DailyStockSummaryRequest
+
+    # 1. Kasus campuran: klausa 1 valid (negasi), klausa 2 fiktif (klaim stok akhir & EMPTY) -> wajib ditolak
+    mixed_text = "Klasifikasi EMPTY/LOW/SAFE tidak dilakukan. Namun stok akhir Roti 15 pcs dan Selai berstatus EMPTY."
+    assert DailySummaryService._validate_actual_summary_text(mixed_text) is False
+
+    # 2. Disclaimer agenerate_summary() konsisten untuk is_synthetic=True vs False
+    svc = DailySummaryService(llm_service=MockSummaryLLMService())
+    req = DailyStockSummaryRequest(
+        date=date(2026, 9, 30),
+        items=[DailyStockItemInput(id="PR001", name="Lotus Biscoff", current_stock=12.0, minimum_stock=5.0, unit="porsi")],
+    )
+    res_syn = await svc.agenerate_summary(req, is_synthetic=True)
+    res_act = await svc.agenerate_summary(req, is_synthetic=False)
+    assert "sintetis/ilustratif" in res_syn.data.meta.disclaimer
+    assert "sintetis/ilustratif" not in res_act.data.meta.disclaimer
+    assert "data operasional yang diberikan" in res_act.data.meta.disclaimer

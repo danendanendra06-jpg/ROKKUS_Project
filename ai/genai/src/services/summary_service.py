@@ -368,12 +368,19 @@ class DailySummaryService:
             suggested_actions = self._build_deterministic_actions(empty_items, low_items, safe_items)
             execution_provider = "deterministic_fallback"
 
-        disclaimer_text = (
-            "PERINGATAN: Ringkasan ini dihasilkan oleh Fallback Deterministik menggunakan data sintetis/ilustratif "
-            "untuk prototipe ROKKUS, bukan data operasional nyata UMKM."
-            if fallback_applied
-            else "PERINGATAN: Ringkasan ini dihasilkan menggunakan data sintetis/ilustratif untuk prototipe ROKKUS, bukan data operasional nyata UMKM."
-        )
+        if is_synthetic:
+            disclaimer_text = (
+                "PERINGATAN: Ringkasan ini dihasilkan oleh Fallback Deterministik menggunakan data sintetis/ilustratif "
+                "untuk prototipe ROKKUS, bukan data operasional nyata UMKM."
+                if fallback_applied
+                else "PERINGATAN: Ringkasan ini dihasilkan menggunakan data sintetis/ilustratif untuk prototipe ROKKUS, bukan data operasional nyata UMKM."
+            )
+        else:
+            disclaimer_text = (
+                "Ringkasan ini dihasilkan oleh Fallback Deterministik berdasarkan data operasional yang diberikan."
+                if fallback_applied
+                else "Ringkasan ini dihasilkan berdasarkan data operasional yang diberikan."
+            )
         meta = DailySummaryMeta(
             provider=execution_provider,
             requested_provider=resolved_provider,
@@ -582,17 +589,19 @@ class DailySummaryService:
 
     @staticmethod
     def _validate_actual_summary_text(text: str) -> bool:
-        """Memvalidasi narasi aktual agar bebas halusinasi stok akhir, klasifikasi, prediksi, dan klaim finansial."""
-        lower = text.lower()
-        # 1. Tolak klaim stok akhir numerik (kecuali menyatakan belum tersedia / null)
-        if re.search(r"stok\s+akhir[^.\n]{0,40}?\b\d+", lower):
-            if not re.search(r"(belum\s+tersedia|tidak\s+tersedia|null)", lower):
-                return False
-        # 2. Tolak klaim klasifikasi EMPTY/LOW/SAFE kecuali dalam pernyataan negatif ("tidak dilakukan", "tanpa")
-        if re.search(r"\b(EMPTY|LOW|SAFE)\b", text):
-            if not re.search(r"(tidak\s+dilakukan|tanpa\s+klasifikasi|bukan\s+klasifikasi)", lower):
-                return False
-        # 3. Tolak prediksi spekulatif & klaim finansial
+        """Memvalidasi narasi aktual per klausa agar negasi/pengecualian tidak membenarkan klaim fiktif."""
+        clauses = [c.strip() for c in re.split(r"[.;!\n]+", text) if c.strip()]
+        for clause in clauses:
+            lower = clause.lower()
+            # 1. Tolak klaim stok akhir numerik kecuali klausa ini sendiri menyatakan belum tersedia / null
+            if re.search(r"stok\s+akhir[^.\n]{0,40}?\b\d+", lower):
+                if not re.search(r"(belum\s+tersedia|tidak\s+tersedia|null)", lower):
+                    return False
+            # 2. Tolak klaim klasifikasi EMPTY/LOW/SAFE kecuali klausa ini sendiri menyatakan negasi
+            if re.search(r"\b(EMPTY|LOW|SAFE)\b", clause):
+                if not re.search(r"(tidak\s+dilakukan|tanpa\s+klasifikasi|bukan\s+klasifikasi)", lower):
+                    return False
+        # 3. Tolak prediksi spekulatif & klaim finansial pada keseluruhan teks
         for pat in SummaryOutputGuardrail.SPECULATIVE_TIMEFRAME_PATTERNS:
             if pat.search(text):
                 return False

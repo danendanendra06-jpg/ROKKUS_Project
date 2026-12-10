@@ -1,5 +1,6 @@
 """Endpoint untuk layanan Daily Stock Summary."""
 
+import asyncio
 import logging
 import os
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -92,7 +93,7 @@ async def generate_daily_stock_summary(
                     "total_keluar_7h": item.total_keluar_7h,
                 }
         predict_in, forecast_in, _ = ml_integrator.build_ml_inputs_from_ds(ds_rows, features_7d)
-        ml_result = ml_integrator.run_hybrid_ml_analysis(predict_in, forecast_in, horizon_days=7)
+        ml_result = await asyncio.to_thread(ml_integrator.run_hybrid_ml_analysis, predict_in, forecast_in, 7)
         return await service.agenerate_summary(
             request,
             ml_predictions=ml_result.get("ml_predictions") or None,
