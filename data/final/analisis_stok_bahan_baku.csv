@@ -1,0 +1,6 @@
+﻿"id_bahan_baku","nama_bahan_baku","barang_keluar_tercatat_pcs","barang_masuk_tercatat_pcs","stok_akhir_pcs","status_analisis","catatan"
+"RM001","Roti","","","","DATA_STOK_TIDAK_LENGKAP","Jumlah stok Roti belum tersedia."
+"RM002","Selai","","","","BELUM_ADA_TRANSAKSI_TERVERIFIKASI","Belum ada transaksi yang dapat dipastikan sebagai Selai."
+"RM003","Bungkus roti","","","","DATA_BELUM_TERSEDIA","Paper belum dapat dipastikan sebagai Bungkus roti."
+"RM004","Butter/Margarine","2","","","PENGELUARAN_TERKONFIRMASI","Barang keluar 2 pcs pada 7 Desember 2026."
+"RM005","Susu kental manis","","","","DATA_BELUM_TERSEDIA","Susu belum dapat dipastikan sebagai susu kental manis."
