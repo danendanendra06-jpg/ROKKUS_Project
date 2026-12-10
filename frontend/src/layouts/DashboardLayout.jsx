@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { FEATURES, FINANCE_PERMISSIONS } from '../config/constants';
+import { dailyNoteService } from '../services/dailyNoteService';
 import ConfirmDialog from '../components/ConfirmDialog';
 import logoImg from '../assets/logo.png';
 import {
@@ -13,13 +15,45 @@ import {
   Menu,
   X,
   User,
+  BookOpenCheck,
+  CalendarRange,
 } from 'lucide-react';
 
 export default function DashboardLayout() {
-  const { user, isPemilik, logout } = useAuth();
+  const { user, role, isPemilik, logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [todayMissingNote, setTodayMissingNote] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const canEditDailyNote =
+    FEATURES.FINANCE && FINANCE_PERMISSIONS.DAILY_NOTE_EDIT_ROLES.includes(role);
+  const canViewDailyNote =
+    FEATURES.FINANCE && FINANCE_PERMISSIONS.DAILY_NOTE_VIEW_ROLES.includes(role);
+  const canViewFinance =
+    FEATURES.FINANCE && FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES.includes(role);
+
+  useEffect(() => {
+    let active = true;
+    if (!canEditDailyNote) {
+      setTodayMissingNote(false);
+      return;
+    }
+    dailyNoteService
+      .getStatus()
+      .then((res) => {
+        if (active) {
+          setTodayMissingNote(res ? !res.todayHasNote : false);
+        }
+      })
+      .catch(() => {
+        // Biarkan dot tidak tampil jika pengecekan status gagal
+      });
+    return () => {
+      active = false;
+    };
+  }, [canEditDailyNote, location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -40,6 +74,16 @@ export default function DashboardLayout() {
           to: '/catat-transaksi',
           icon: ClipboardPenLine,
         },
+        ...(canViewDailyNote
+          ? [
+              {
+                name: 'Catatan Harian',
+                to: '/catatan-harian',
+                icon: BookOpenCheck,
+                hasMissingDot: canEditDailyNote && todayMissingNote,
+              },
+            ]
+          : []),
         {
           name: 'Riwayat Transaksi',
           to: '/riwayat',
@@ -51,6 +95,15 @@ export default function DashboardLayout() {
           icon: Layers,
           badge: 'Tambahan',
         },
+        ...(canViewFinance
+          ? [
+              {
+                name: 'Rekap Bulanan',
+                to: '/keuangan/rekap-bulanan',
+                icon: CalendarRange,
+              },
+            ]
+          : []),
       ]
     : [
         {
@@ -58,6 +111,16 @@ export default function DashboardLayout() {
           to: '/dashboard',
           icon: LayoutDashboard,
         },
+        ...(canViewDailyNote
+          ? [
+              {
+                name: 'Catatan Harian',
+                to: '/catatan-harian',
+                icon: BookOpenCheck,
+                hasMissingDot: canEditDailyNote && todayMissingNote,
+              },
+            ]
+          : []),
         {
           name: 'Riwayat Transaksi',
           to: '/riwayat',
@@ -69,6 +132,15 @@ export default function DashboardLayout() {
           icon: Layers,
           badge: 'Tambahan',
         },
+        ...(canViewFinance
+          ? [
+              {
+                name: 'Rekap Bulanan',
+                to: '/keuangan/rekap-bulanan',
+                icon: CalendarRange,
+              },
+            ]
+          : []),
       ];
 
   const sidebarContent = (
@@ -102,7 +174,7 @@ export default function DashboardLayout() {
         </div>
 
         {/* Navigation Links */}
-        <nav className="p-3 space-y-1.5 mt-2">
+        <nav className="p-3 space-y-1.5 mt-2 overflow-y-auto max-h-[calc(100vh-230px)]">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -111,19 +183,27 @@ export default function DashboardLayout() {
                 to={item.to}
                 onClick={() => setIsMobileOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3.5 py-3 rounded-xl font-medium text-sm transition-all ${
+                  `flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all ${
                     isActive
                       ? 'bg-brand-light text-white font-bold shadow-sm'
                       : 'text-white/80 hover:bg-white/10 hover:text-white'
                   }`
                 }
               >
-                <div className="flex items-center gap-3">
-                  <Icon className="w-5 h-5 shrink-0" />
-                  <span>{item.name}</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative shrink-0">
+                    <Icon className="w-5 h-5" />
+                    {item.hasMissingDot && (
+                      <span
+                        title="Catatan hari ini belum diisi"
+                        className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-brand-dark"
+                      />
+                    )}
+                  </div>
+                  <span className="truncate">{item.name}</span>
                 </div>
                 {item.badge && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/20 text-brand-accent border border-brand-accent/30">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-accent/20 text-brand-accent border border-brand-accent/30 shrink-0 ml-1.5">
                     {item.badge}
                   </span>
                 )}
@@ -161,9 +241,9 @@ export default function DashboardLayout() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-brand-cream">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-brand-cream print:bg-white">
       {/* Mobile Header */}
-      <div className="lg:hidden flex items-center justify-between px-4 py-3 bg-brand-dark text-white border-b border-white/10 sticky top-0 z-40">
+      <div className="no-print lg:hidden flex items-center justify-between px-4 py-3 bg-brand-dark text-white border-b border-white/10 sticky top-0 z-40">
         <div className="flex items-center gap-2.5">
           <img src={logoImg} alt="Logo" className="w-8 h-8 object-contain" />
           <div>
@@ -195,12 +275,12 @@ export default function DashboardLayout() {
       )}
 
       {/* Desktop Sidebar (fixed dark green #386438) */}
-      <aside className="hidden lg:block w-64 bg-brand-dark shrink-0 h-screen sticky top-0 border-r border-white/10 shadow-sm">
+      <aside className="no-print hidden lg:block w-64 bg-brand-dark shrink-0 h-screen sticky top-0 border-r border-white/10 shadow-sm">
         {sidebarContent}
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full print:p-0 print:max-w-none">
         <Outlet />
       </main>
 

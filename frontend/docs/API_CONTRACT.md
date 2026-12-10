@@ -467,3 +467,216 @@ Query parameter pendukung dev: `?simulateAiFail=1`.
 }
 ```
 *(Catatan: Kegagalan endpoint ini tidak boleh memblokir atau menggagalkan pemuatan data dashboard lainnya).*
+
+---
+
+## 7. Catatan Harian & Rekap Bulanan *(Usulan — Frontend-Only Mock)*
+
+> **Status: Usulan**  
+> Seluruh endpoint di bawah ini adalah spesifikasi kontrak usulan untuk modul **Catatan Harian** (ringkas, tanpa duplikasi input stok roti/menu) dan **Rekap Bulanan** (dikendalikan oleh feature flag `VITE_ENABLE_FINANCE=true`).
+
+### Aturan Rumus Keuangan & Label
+- **Label Pembayaran Non-Tunai:** `Transfer (QRIS)` dan **Tunai:** `Tunai`.
+- **Sumber `rotiTerjual`:** Ditarik otomatis dari total transaksi `Barang Keluar` pada tanggal tersebut (tidak diinput manual pada Catatan Harian).
+- **Kategori Pengeluaran Catatan Harian:** Khusus operasional non-bahan (`Kemasan`, `Operasional`, `Lainnya`). Pembelian bahan topping dicatat di `Stok Topping` dan digabungkan otomatis pada `GET /finance/monthly-report`.
+- **Aturan Kas (`CASH_IS_NET_OF_EXPENSES = true`):**
+  - `omzet = (uangCash - modalKembalianAwal) + transfer + totalPengeluaranOperasional`
+  - Jika `CASH_IS_NET_OF_EXPENSES = false`: `omzet = uangCash + transfer`
+- `rataRataPerRoti = rotiTerjual > 0 ? omzet / rotiTerjual : 0`
+- `estimasiLaba = omzet - totalPengeluaran` (di Rekap Bulanan, `totalPengeluaran = totalOperasional + totalBelanjaTopping`)
+- `margin = omzet > 0 ? (estimasiLaba / omzet) * 100 : 0`
+
+---
+
+### `POST /daily-notes` *(Usulan)*
+Membuat catatan harian ringkas untuk satu tanggal.
+
+- **Request Body**:
+```json
+{
+  "date": "2026-12-08",
+  "stokBahanTerhitung": [
+    { "nama": "Beef", "sisa": 2, "dari": 6 },
+    { "nama": "Sosis", "sisa": 3, "dari": 8 },
+    { "nama": "Telur Ayam", "sisa": 0, "dari": 12 }
+  ],
+  "barangKosong": ["Nutella", "Plastik Cup"],
+  "pengeluaran": [
+    { "keterangan": "Gas Elpiji 3kg", "kategori": "Operasional", "nominal": 22000 },
+    { "keterangan": "Es Batu Kristal", "kategori": "Operasional", "nominal": 15000 }
+  ],
+  "uangCash": 1025000,
+  "modalKembalianAwal": 150000,
+  "transfer": 610000,
+  "catatan": "Operasional berjalan lancar."
+}
+```
+
+- **Response `201 Created`**:
+```json
+{
+  "id": "dn-2026-12-08",
+  "date": "2026-12-08",
+  "rotiTerjual": 104,
+  "stokBahanTerhitung": [
+    { "nama": "Beef", "sisa": 2, "dari": 6 },
+    { "nama": "Sosis", "sisa": 3, "dari": 8 },
+    { "nama": "Telur Ayam", "sisa": 0, "dari": 12 }
+  ],
+  "barangKosong": ["Nutella", "Plastik Cup"],
+  "pengeluaran": [
+    { "keterangan": "Gas Elpiji 3kg", "kategori": "Operasional", "nominal": 22000 },
+    { "keterangan": "Es Batu Kristal", "kategori": "Operasional", "nominal": 15000 }
+  ],
+  "uangCash": 1025000,
+  "modalKembalianAwal": 150000,
+  "transfer": 610000,
+  "totalPengeluaran": 37000,
+  "omzet": 1522000,
+  "rataRataPerRoti": 14634.62,
+  "estimasiLaba": 1485000,
+  "margin": 97.57,
+  "catatan": "Operasional berjalan lancar.",
+  "createdBy": "Pemilik ROKKUS",
+  "updatedAt": "2026-12-08T21:15:00.000Z"
+}
+```
+
+---
+
+### `GET /daily-notes?from&to` *(Usulan)*
+Mengambil daftar catatan harian dalam rentang tanggal `from` hingga `to` (`YYYY-MM-DD`).
+
+- **Response `200 OK`**:
+```json
+[
+  {
+    "id": "dn-2026-12-07",
+    "date": "2026-12-07",
+    "rotiTerjual": 104,
+    "totalPengeluaran": 55000,
+    "uangCash": 1025000,
+    "modalKembalianAwal": 150000,
+    "transfer": 610000,
+    "omzet": 1540000,
+    "estimasiLaba": 1485000,
+    "createdBy": "Pemilik ROKKUS",
+    "updatedAt": "2026-12-07T21:15:00"
+  }
+]
+```
+
+---
+
+### `GET /daily-notes/:date` *(Usulan)*
+Mengambil detail catatan harian berdasarkan tanggal (`YYYY-MM-DD`).
+
+- **Response `200 OK`**:
+```json
+{
+  "id": "dn-2026-12-07",
+  "date": "2026-12-07",
+  "rotiTerjual": 104,
+  "stokBahanTerhitung": [{ "nama": "Beef", "sisa": 2, "dari": 6 }],
+  "barangKosong": ["Nutella"],
+  "pengeluaran": [{ "keterangan": "Gas Elpiji 3kg", "kategori": "Operasional", "nominal": 22000 }],
+  "uangCash": 1025000,
+  "modalKembalianAwal": 150000,
+  "transfer": 610000,
+  "omzet": 1540000,
+  "estimasiLaba": 1518000
+}
+```
+
+---
+
+### `PUT /daily-notes/:date` *(Usulan)*
+Memperbarui catatan harian yang sudah ada pada tanggal `:date`.
+
+- **Request Body**: Sama seperti `POST /daily-notes`.
+- **Response `200 OK`**: Objek catatan harian yang telah diperbarui beserta metrik terhitung.
+
+---
+
+### `GET /daily-notes/status?from&to` *(Usulan)*
+Mengambil status kelengkapan catatan harian (default 30 hari terakhir hingga hari ini), ringkasan transaksi hari ini, serta belanja topping hari ini.
+
+- **Response `200 OK`**:
+```json
+{
+  "from": "2026-11-09",
+  "to": "2026-12-08",
+  "totalDays": 30,
+  "recordedCount": 25,
+  "missingDates": ["2026-11-12", "2026-11-19", "2026-11-27", "2026-12-04", "2026-12-08"],
+  "todayHasNote": false,
+  "todaySalesQty": 55,
+  "todayToppingExpense": 0,
+  "days": [
+    { "date": "2026-12-07", "hasNote": true, "updatedAt": "2026-12-07T21:15:00", "createdBy": "Pemilik ROKKUS" },
+    { "date": "2026-12-08", "hasNote": false, "updatedAt": null, "createdBy": null }
+  ]
+}
+```
+
+---
+
+### `GET /daily-notes/suggestions` *(Usulan)*
+Mengambil daftar saran autocomplete berurut berdasarkan frekuensi dari riwayat catatan harian.
+
+- **Response `200 OK`**:
+```json
+{
+  "expenses": [
+    { "keterangan": "Es Batu Kristal", "lastNominal": 15000, "lastKategori": "Operasional", "count": 24 }
+  ],
+  "countableIngredients": ["Beef", "Sosis", "Telur Ayam", "Silverqueen", "Keju Slice"],
+  "barangKosongTags": ["Nutella", "Plastik Cup", "Keju Parut"]
+}
+```
+
+---
+
+### `GET /finance/monthly-report?month=YYYY-MM` *(Usulan)*
+Mengambil rekap bulanan terpadu beserta perbandingan persentase terhadap bulan sebelumnya (`previousMonth`). `totalPengeluaran` menggabungkan pengeluaran operasional dari Catatan Harian dan biaya pembelian bahan (`hargaBeli`) dari Stok Topping.
+
+- **Response `200 OK`**:
+```json
+{
+  "month": "2026-12",
+  "previousMonth": "2026-11",
+  "daysInMonth": 31,
+  "summary": {
+    "totalOmzet": 8420000,
+    "totalOperasional": 295000,
+    "totalBelanjaTopping": 1655000,
+    "totalPengeluaran": 1950000,
+    "estimasiLaba": 6470000,
+    "margin": 76.84,
+    "rotiTerjual": 560,
+    "rataRataPerRoti": 15035.71,
+    "daysRecorded": 6,
+    "daysRecordedTotal": 31,
+    "changes": {
+      "omzet": { "percent": -72.4, "direction": "down" }
+    }
+  },
+  "dailyRows": [
+    { "date": "2026-12-07", "hasNote": true, "rotiTerjual": 104, "omzet": 1540000, "pengeluaran": 495000, "belanjaTopping": 440000, "estimasiLaba": 1045000 }
+  ],
+  "topMenus": [
+    { "menuItemId": "m-8", "name": "Coklat Crunchy", "category": "Roti Manis", "pcsSold": 120 }
+  ],
+  "expensesByCategory": [
+    { "kategori": "Pembelian Bahan (Topping)", "nominal": 1655000, "percentage": 84.9 },
+    { "kategori": "Operasional", "nominal": 185000, "percentage": 9.5 }
+  ],
+  "countableUsage": [
+    { "nama": "Telur Ayam", "totalTerpakai": 68, "hariTercatat": 6 }
+  ],
+  "soldOutDays": 0,
+  "frequentEmptyItems": [
+    { "nama": "Nutella", "count": 3 }
+  ]
+}
+```

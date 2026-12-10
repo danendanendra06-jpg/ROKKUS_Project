@@ -8,6 +8,7 @@ import {
   isWeightUnit,
 } from '../services/toppingService';
 import { useAuth } from '../context/AuthContext';
+import { dailyNoteService } from '../services/dailyNoteService';
 import { useToast } from '../components/Toast';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
@@ -16,7 +17,13 @@ import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { calculateAverageRepurchaseDays } from '../utils/calculations';
 import { formatDateIndo, formatDaysAgo, getTodayDateString } from '../utils/date';
-import { TOPPING_STATUS, TOPPING_UNITS } from '../config/constants';
+import {
+  TOPPING_STATUS,
+  TOPPING_UNITS,
+  FEATURES,
+  COUNTABLE_INGREDIENT_PRESETS,
+  COUNTABLE_INGREDIENT_ALIASES,
+} from '../config/constants';
 import {
   Plus,
   Search,
@@ -24,6 +31,7 @@ import {
   Calendar,
   AlertCircle,
   ShoppingBag,
+  Layers,
 } from 'lucide-react';
 
 // Menyamakan format penulisan label status manual tanpa menghitung stok otomatis
@@ -52,6 +60,7 @@ const getStatusSelectStyle = (status) => {
 
 export default function StokTopping() {
   const [toppings, setToppings] = useState([]);
+  const [latestNote, setLatestNote] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -82,12 +91,16 @@ export default function StokTopping() {
     try {
       setLoading(true);
       setError(null);
-      const data = await toppingService.getToppings();
+      const [data, noteStatusRes] = await Promise.all([
+        toppingService.getToppings(),
+        FEATURES.FINANCE ? dailyNoteService.getStatus() : Promise.resolve(null),
+      ]);
       const formattedData = (Array.isArray(data) ? data : []).map((item) => ({
         ...item,
         status: formatManualStatus(item.status),
       }));
       setToppings(formattedData);
+      setLatestNote(noteStatusRes?.latestNote || null);
       if (formattedData.length > 0 && !purchaseForm.toppingId) {
         setPurchaseForm((prev) => ({ ...prev, toppingId: formattedData[0].id }));
       }
@@ -102,9 +115,26 @@ export default function StokTopping() {
     loadToppings();
   }, []);
 
-  // Filtered Toppings
+  // Pisahkan Bahan Non-Hitung dari Bahan Terhitung (termasuk alias seperti Telur / Telur Ayam)
+  const countableSet = useMemo(() => {
+    const set = new Set(COUNTABLE_INGREDIENT_ALIASES.map((n) => n.trim().toLowerCase()));
+    (latestNote?.stokBahanTerhitung || []).forEach((row) => {
+      const n = String(row?.nama || '').trim().toLowerCase();
+      if (n) set.add(n);
+    });
+    return set;
+  }, [latestNote]);
+
+  const nonCountableToppings = useMemo(() => {
+    if (!FEATURES.FINANCE) return toppings;
+    return toppings.filter(
+      (top) => !countableSet.has(String(top.name || '').trim().toLowerCase())
+    );
+  }, [toppings, countableSet]);
+
+  // Filtered Toppings (hanya Bahan Non-Hitung saat FEATURES.FINANCE aktif)
   const filteredToppings = useMemo(() => {
-    return toppings.filter((top) => {
+    return nonCountableToppings.filter((top) => {
       const matchSearch = (top.name || '')
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
@@ -113,23 +143,23 @@ export default function StokTopping() {
         statusFilter === 'Semua' ? true : itemStatus === statusFilter;
       return matchSearch && matchStatus;
     });
-  }, [toppings, searchQuery, statusFilter]);
+  }, [nonCountableToppings, searchQuery, statusFilter]);
 
-  // Status counters
+  // Status counters dihitung dari Bahan Non-Hitung yang tersisa
   const statusCounts = useMemo(() => {
     return {
-      Semua: toppings.length,
-      [TOPPING_STATUS.AMAN]: toppings.filter(
+      Semua: nonCountableToppings.length,
+      [TOPPING_STATUS.AMAN]: nonCountableToppings.filter(
         (t) => formatManualStatus(t.status) === TOPPING_STATUS.AMAN
       ).length,
-      [TOPPING_STATUS.HAMPIR_HABIS]: toppings.filter(
+      [TOPPING_STATUS.HAMPIR_HABIS]: nonCountableToppings.filter(
         (t) => formatManualStatus(t.status) === TOPPING_STATUS.HAMPIR_HABIS
       ).length,
-      [TOPPING_STATUS.HABIS]: toppings.filter(
+      [TOPPING_STATUS.HABIS]: nonCountableToppings.filter(
         (t) => formatManualStatus(t.status) === TOPPING_STATUS.HABIS
       ).length,
     };
-  }, [toppings]);
+  }, [nonCountableToppings]);
 
   // Perubahan Status Manual oleh Pemilik
   const handleStatusChange = async (toppingId, newStatus) => {
@@ -309,14 +339,128 @@ export default function StokTopping() {
         <div className="text-xs sm:text-sm leading-relaxed">
           <p className="font-bold">Informasi Status Topping:</p>
           <p className="mt-0.5 text-amber-800">
-            Stok topping tidak dihitung otomatis. Status diisi manual oleh pemilik.
-            Informasi estimasi beli ulang dihitung berdasarkan riwayat pembelian sebelumnya.
+            {FEATURES.FINANCE
+              ? 'Bahan Terhitung diperbarui otomatis dari Catatan Harian terbaru. Bahan Non-Hitung tetap diisi status manual oleh pengelola berdasarkan pemeriksaan fisik.'
+              : 'Stok topping tidak dihitung otomatis. Status diisi manual oleh pemilik. Informasi estimasi beli ulang dihitung berdasarkan riwayat pembelian sebelumnya.'}
           </p>
         </div>
       </div>
 
-      {/* Filter Toolbar: Status tabs & Search */}
+      {/* Section 1: Bahan Terhitung (dari Catatan Harian terakhir) */}
+      {FEATURES.FINANCE && (
+        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-brand-cream text-brand-dark flex items-center justify-center">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-800">Bahan Terhitung</h2>
+                <p className="text-xs text-slate-500">
+                  {latestNote
+                    ? `Kondisi terakhir dari Catatan Harian tanggal ${formatDateIndo(latestNote.date)}`
+                    : 'Belum ada Catatan Harian yang merekam bahan terhitung'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {(() => {
+            const rawRows = latestNote?.stokBahanTerhitung || [];
+            const rowByName = new Map(
+              rawRows.map((r) => [String(r.nama || '').trim().toLowerCase(), r])
+            );
+            const orderedRows = [
+              ...COUNTABLE_INGREDIENT_PRESETS.map((preset) => {
+                const matched = rowByName.get(preset.toLowerCase());
+                return matched || { nama: preset, sisa: null, dari: null };
+              }),
+              ...rawRows.filter(
+                (r) =>
+                  !COUNTABLE_INGREDIENT_PRESETS.some(
+                    (p) => p.toLowerCase() === String(r.nama || '').trim().toLowerCase()
+                  )
+              ),
+            ];
+
+            if (!latestNote) {
+              return (
+                <EmptyState
+                  title="Belum ada data bahan terhitung"
+                  description="Data sisa bahan terhitung akan muncul setelah Catatan Harian pertama disimpan."
+                />
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                {orderedRows.map((row) => {
+                  const hasValues =
+                    row.sisa !== null &&
+                    row.dari !== null &&
+                    Number(row.dari) > 0;
+                  const ratio = hasValues
+                    ? Math.min(100, Math.max(0, (Number(row.sisa) / Number(row.dari)) * 100))
+                    : 0;
+                  const isZero = row.sisa !== null && Number(row.sisa) === 0;
+                  const isLow = hasValues && !isZero && ratio <= 30;
+                  const barColor = isZero
+                    ? 'bg-red-500'
+                    : isLow
+                    ? 'bg-amber-500'
+                    : 'bg-brand-light';
+
+                  return (
+                    <div
+                      key={row.nama}
+                      className={`p-4 rounded-2xl border space-y-2.5 ${
+                        isZero
+                          ? 'bg-red-50/60 border-red-200'
+                          : 'bg-brand-creamLight border-slate-200/80'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-slate-900 text-sm truncate">
+                          {row.nama}
+                        </span>
+                        {isZero && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
+                            Habis
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs font-bold text-slate-700 tabular-nums">
+                        {row.sisa !== null && row.dari !== null
+                          ? `Sisa ${row.sisa} dari ${row.dari}`
+                          : 'Belum tercatat'}
+                      </p>
+
+                      <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${barColor}`}
+                          style={{ width: `${ratio}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* Filter Toolbar: Status tabs & Search (Bahan Non-Hitung) */}
       <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+        {FEATURES.FINANCE && (
+          <div className="pb-2 border-b border-slate-100">
+            <h2 className="text-lg font-bold text-slate-800">Bahan Non-Hitung</h2>
+            <p className="text-xs text-slate-500">
+              Status manual (Aman / Hampir Habis / Habis) dan riwayat pembelian belanja bahan
+            </p>
+          </div>
+        )}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Status Tabs */}
           <div className="inline-flex p-1 bg-brand-cream rounded-2xl gap-1 overflow-x-auto max-w-full">

@@ -58,3 +58,82 @@ export function getTodayDateString() {
   const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
+
+/**
+ * Get date string (YYYY-MM-DD) for N days ago from today (or from baseDateStr).
+ */
+export function getPastDateString(daysAgo, baseDateStr = null) {
+  const d = baseDateStr ? new Date(`${baseDateStr}T00:00:00`) : new Date();
+  d.setDate(d.getDate() - daysAgo);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Get current month as YYYY-MM.
+ */
+export function getCurrentMonthString() {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
+/**
+ * Get previous month YYYY-MM from a given YYYY-MM string.
+ */
+export function getPreviousMonthString(monthStr) {
+  if (!monthStr || !/^\d{4}-\d{2}$/.test(monthStr)) {
+    return getCurrentMonthString();
+  }
+  const [y, m] = monthStr.split('-').map(Number);
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Get { from, to, daysInMonth } for a YYYY-MM string.
+ */
+export function getMonthRange(monthStr) {
+  const [y, m] = (monthStr || getCurrentMonthString()).split('-').map(Number);
+  const lastDay = new Date(y, m, 0).getDate();
+  const mm = String(m).padStart(2, '0');
+  return {
+    from: `${y}-${mm}-01`,
+    to: `${y}-${mm}-${String(lastDay).padStart(2, '0')}`,
+    daysInMonth: lastDay,
+  };
+}
+
+/**
+ * Format YYYY-MM menjadi "Desember 2026".
+ */
+export function formatMonthYearIndo(monthStr) {
+  if (!monthStr || !/^\d{4}-\d{2}$/.test(monthStr)) return monthStr || '-';
+  const [y, m] = monthStr.split('-').map(Number);
+  const d = new Date(y, m - 1, 1);
+  return new Intl.DateTimeFormat('id-ID', {
+    month: 'long',
+    year: 'numeric',
+  }).format(d);
+}
+
+/**
+ * Generate array of YYYY-MM-DD strings from `from` to `to` inclusive.
+ */
+export function getDateListBetween(from, to) {
+  if (!from || !to || from > to) return [];
+  const list = [];
+  const curr = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
+  while (curr <= end) {
+    const y = curr.getFullYear();
+    const m = String(curr.getMonth() + 1).padStart(2, '0');
+    const d = String(curr.getDate()).padStart(2, '0');
+    list.push(`${y}-${m}-${d}`);
+    curr.setDate(curr.getDate() + 1);
+  }
+  return list;
+}

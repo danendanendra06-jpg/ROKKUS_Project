@@ -108,6 +108,9 @@ VITE_USE_MOCK=true
 
 # Alamat Base URL Server API Backend
 VITE_API_BASE_URL=http://localhost:5000/api
+
+# Aktifkan modul usulan Catatan Harian & Keuangan (true | false)
+VITE_ENABLE_FINANCE=true
 ```
 
 ### Cara Beralih dari Mock ke REST API Backend:
@@ -187,10 +190,29 @@ rokkus-stok/
 - [x] **Kesiapan Handoff Backend:**
   - Seluruh akses data melalui layer `src/services/*.js`.
   - Kontrak API terdokumentasi lengkap di `docs/API_CONTRACT.md`.
+- [x] **Modul Keuangan & Catatan Harian (`VITE_ENABLE_FINANCE`):**
+  - **Catatan Harian (`/catatan-harian`):** Pencatatan ringkas tutup toko tanpa input ganda:
+    - Menampilkan ringkasan otomatis `Roti Terjual` dari transaksi `Barang Keluar`.
+    - **Setoran Pembayaran:** `Uang Cash`, `Modal Kembalian Awal` (opsional), dan `Transfer (QRIS)` dengan kalkulasi langsung `Omzet` & `Rata-rata per Roti`.
+    - **Pengeluaran Operasional (Non-Bahan):** Khusus biaya operasional non-bahan (`Kemasan`, `Operasional`, `Lainnya`) dengan autocomplete dan chip nominal terakhir `"Biasanya Rp..."`. (Pembelian bahan topping dicatat di `Stok Topping`).
+    - **Stok Bahan Terhitung (`Sisa` dari `Dari`):** `Beef`, `Sosis`, `Telur Ayam`, `Silverqueen`, `Keju Slice` (mendukung `"Salin dari catatan terakhir"`).
+    - **Barang Kosong & Catatan Singkat** serta penanda kelengkapan 30 hari terakhir.
+  - **Rekap Bulanan (`/keuangan/rekap-bulanan`):** Halaman tunggal analitik keuangan untuk Pemilik & Manajer dengan perbandingan bulan sebelumnya, rincian harian, Top 5 menu terjual, gabungan pengeluaran operasional + belanja bahan `Stok Topping`, pemakaian bahan terhitung, dan tata letak cetak A4 (`Cetak Rekap`). (Rute lama `/keuangan/omzet`, `/keuangan/arus-kas`, `/keuangan/laba-rugi` dialihkan ke `/keuangan/rekap-bulanan`).
+  - **Integrasi Layar:** Indikator titik oranye pada `Catatan Harian` di Sidebar bila catatan hari ini belum diisi, kartu ringkasan keuangan & daftar `Perlu Dibeli / Disiapkan` di Dashboard, banner pengingat di `Daftar Stok`, serta pemisahan bersih `Bahan Terhitung` dan `Bahan Non-Hitung` tanpa duplikasi di `Stok Topping`.
+
+### Rumus Keuangan (`src/utils/finance.js`)
+- `CASH_IS_NET_OF_EXPENSES = true` (`src/config/constants.js`)
+- `omzet = (uangCash - modalKembalianAwal) + transfer + totalPengeluaran` (jika `CASH_IS_NET_OF_EXPENSES = true`; jika `false`, maka `omzet = uangCash + transfer`)
+- `rataRataPerRoti = rotiTerjual > 0 ? omzet / rotiTerjual : 0`
+- `estimasiLaba = omzet - totalPengeluaran`
+- `margin = omzet > 0 ? (estimasiLaba / omzet) * 100 : 0`
+
+### Feature Flag `VITE_ENABLE_FINANCE`
+Atur `VITE_ENABLE_FINANCE=true` (default) di `.env` untuk menampilkan menu, rute, dan kartu **Keuangan & Catatan Harian** (`FEATURES.FINANCE` di `src/config/constants.js`), atau `VITE_ENABLE_FINANCE=false` untuk menyembunyikan seluruh modul usulan ini.
 
 ---
 
 ## 8. Batasan Luar Ruang Lingkup (*Out of Scope*)
 - Implementasi backend server nyata & database PostgreSQL (dikerjakan terpisah oleh anggota tim backend).
-- Transaksi finansial, sistem pembayaran, dan layanan pesan-antar pihak ketiga.
+- Data keuangan menggunakan data mock fiktif 60+ hari di frontend (`src/mocks/seed.js`) dan bukan laporan keuangan resmi.
 - Model AI/ML real-time (menggunakan data ringkasan analitik simulasi terstruktur).

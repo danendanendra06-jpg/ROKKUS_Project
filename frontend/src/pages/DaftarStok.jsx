@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { stockService } from '../services/stockService';
 import { menuService } from '../services/menuService';
+import { dailyNoteService } from '../services/dailyNoteService';
 import StockCard from '../components/StockCard';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -8,7 +10,7 @@ import { TableSkeleton, CardSkeleton } from '../components/Skeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import { useToast } from '../components/Toast';
-import { MENU_CATEGORIES } from '../config/constants';
+import { MENU_CATEGORIES, FEATURES } from '../config/constants';
 import {
   Plus,
   Search,
@@ -18,13 +20,17 @@ import {
   Flame,
   AlertCircle,
   Boxes,
+  BookOpenCheck,
+  ArrowRight,
 } from 'lucide-react';
 
 export default function DaftarStok() {
   const [stockData, setStockData] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
+  const [todayMissingNote, setTodayMissingNote] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
   // Filters & Search
   const [activeTab, setActiveTab] = useState('Semua');
@@ -41,6 +47,7 @@ export default function DaftarStok() {
     name: '',
     category: MENU_CATEGORIES.ROTI_MANIS,
     tag: '',
+    harga: '',
   });
   const [menuFormError, setMenuFormError] = useState('');
   const [isSavingMenu, setIsSavingMenu] = useState(false);
@@ -57,12 +64,16 @@ export default function DaftarStok() {
     try {
       setLoading(true);
       setError(null);
-      const [stockRes, menuRes] = await Promise.all([
+      const [stockRes, menuRes, noteStatusRes] = await Promise.all([
         stockService.getBreadStock(),
         menuService.getMenuItems(),
+        FEATURES.FINANCE ? dailyNoteService.getStatus() : Promise.resolve(null),
       ]);
       setStockData(stockRes);
       setMenuItems(menuRes);
+      setTodayMissingNote(
+        FEATURES.FINANCE && noteStatusRes ? !noteStatusRes.todayHasNote : false
+      );
       setInitialStockInput(stockRes?.initialStock ?? stockRes?.stock ?? 0);
     } catch (err) {
       setError(err.message || 'Gagal memuat data. Periksa koneksi lalu coba lagi.');
@@ -129,6 +140,7 @@ export default function DaftarStok() {
       name: '',
       category: activeTab === 'Semua' ? MENU_CATEGORIES.ROTI_MANIS : activeTab,
       tag: '',
+      harga: '',
     });
     setMenuFormError('');
     setIsMenuModalOpen(true);
@@ -140,6 +152,8 @@ export default function DaftarStok() {
       name: item.name,
       category: item.category,
       tag: item.tag || '',
+      harga:
+        item.harga !== undefined && item.harga !== null ? String(item.harga) : '',
     });
     setMenuFormError('');
     setIsMenuModalOpen(true);
@@ -152,10 +166,27 @@ export default function DaftarStok() {
       return;
     }
 
+    if (FEATURES.FINANCE && menuForm.harga !== '') {
+      const parsedHarga = Number(menuForm.harga);
+      if (!Number.isInteger(parsedHarga) || parsedHarga < 0) {
+        setMenuFormError('Harga harus berupa rupiah bulat 0 atau lebih');
+        return;
+      }
+    }
+
+    const payload = {
+      name: menuForm.name,
+      category: menuForm.category,
+      tag: menuForm.tag,
+      ...(FEATURES.FINANCE
+        ? { harga: menuForm.harga === '' ? null : Number(menuForm.harga) }
+        : {}),
+    };
+
     try {
       setIsSavingMenu(true);
       if (editingMenu) {
-        const updated = await menuService.updateMenuItem(editingMenu.id, menuForm);
+        const updated = await menuService.updateMenuItem(editingMenu.id, payload);
         setMenuItems((prev) =>
           prev.map((m) =>
             m.id === updated.id
@@ -165,7 +196,7 @@ export default function DaftarStok() {
         );
         addToast(`Menu "${updated.name}" berhasil diubah!`, 'success');
       } else {
-        const created = await menuService.createMenuItem(menuForm);
+        const created = await menuService.createMenuItem(payload);
         setMenuItems((prev) => [...prev, created]);
         addToast(`Menu "${created.name}" berhasil ditambahkan!`, 'success');
       }
@@ -215,6 +246,29 @@ export default function DaftarStok() {
 
   return (
     <div className="space-y-6">
+      {/* Banner pengingat Catatan Harian hari ini */}
+      {FEATURES.FINANCE && todayMissingNote && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-start gap-3">
+            <BookOpenCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-xs sm:text-sm">
+              <p className="font-bold">Catatan Harian hari ini belum diisi.</p>
+              <p className="text-amber-800 mt-0.5">
+                Lengkapi catatan penjualan, bahan terhitung, dan pengeluaran setelah operasional selesai.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/catatan-harian')}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs shrink-0 transition-all"
+          >
+            <span>Isi sekarang</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* 1. Large Bread Stock Card */}
       <StockCard
         stockData={stockData}
@@ -445,7 +499,7 @@ export default function DaftarStok() {
         title={editingMenu ? 'Ubah Menu' : 'Tambah Menu Baru'}
         icon={editingMenu ? Pencil : Plus}
       >
-        <form onSubmit={handleSaveMenu} className="space-y-4">
+        <form onSubmit={handleSaveMenu} noValidate className="space-y-4">
           {menuFormError && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
@@ -506,6 +560,34 @@ export default function DaftarStok() {
               <option value="Baru">Baru</option>
             </select>
           </div>
+
+          {FEATURES.FINANCE && (
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                Harga (opsional)
+              </label>
+              <div className="relative">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                  Rp
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={menuForm.harga}
+                  onChange={(e) => {
+                    setMenuForm({ ...menuForm, harga: e.target.value });
+                    if (menuFormError) setMenuFormError('');
+                  }}
+                  placeholder="Contoh: 15000"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-light text-sm font-bold tabular-nums"
+                />
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Digunakan untuk estimasi omzet per produk di halaman Ringkasan Omzet.
+              </p>
+            </div>
+          )}
 
           <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
             <button

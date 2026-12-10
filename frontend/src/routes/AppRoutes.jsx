@@ -1,7 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ROLES } from '../config/constants';
+import { ROLES, FEATURES, FINANCE_PERMISSIONS } from '../config/constants';
 
 import DashboardLayout from '../layouts/DashboardLayout';
 import ProtectedRoute from './ProtectedRoute';
@@ -13,6 +13,8 @@ import CatatTransaksi from '../pages/CatatTransaksi';
 import RiwayatTransaksi from '../pages/RiwayatTransaksi';
 import StokTopping from '../pages/StokTopping';
 import Dashboard from '../pages/Dashboard';
+import CatatanHarian from '../pages/CatatanHarian';
+import KeuanganRekapBulanan from '../pages/KeuanganRekapBulanan';
 
 // Index redirect based on logged in role
 function RootRedirect() {
@@ -89,6 +91,31 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+        {/* Finance & Daily Note routes (Gated by VITE_ENABLE_FINANCE) */}
+        {FEATURES.FINANCE && (
+          <>
+            <Route
+              path="/catatan-harian"
+              element={
+                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.DAILY_NOTE_VIEW_ROLES}>
+                  <CatatanHarian />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/keuangan/rekap-bulanan"
+              element={
+                <ProtectedRoute allowedRoles={FINANCE_PERMISSIONS.FINANCE_VIEW_ROLES}>
+                  <KeuanganRekapBulanan />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/keuangan/omzet" element={<Navigate to="/keuangan/rekap-bulanan" replace />} />
+            <Route path="/keuangan/arus-kas" element={<Navigate to="/keuangan/rekap-bulanan" replace />} />
+            <Route path="/keuangan/laba-rugi" element={<Navigate to="/keuangan/rekap-bulanan" replace />} />
+          </>
+        )}
       </Route>
 
       {/* Fallback to root */}
