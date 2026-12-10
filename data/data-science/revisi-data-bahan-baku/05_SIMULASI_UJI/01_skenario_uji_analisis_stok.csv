@@ -1,0 +1,7 @@
+﻿skenario_id,nama_skenario,stok_awal_pcs,barang_masuk_pcs,barang_keluar_pcs,stok_akhir_hasil_uji_pcs,hasil_uji_yang_diharapkan,tipe_data,catatan
+SIM-01,STOK_AMAN,20,3.0,2,21.0,AMAN,SIMULASI,"Angka ilustratif untuk uji logika, bukan data aktual ROKKUS."
+SIM-02,TEPAT_BATAS,15,0.0,0,15.0,PERLU_REVIEW_BATAS,SIMULASI,"Angka ilustratif untuk uji logika, bukan data aktual ROKKUS."
+SIM-03,STOK_HABIS,5,0.0,5,0.0,HABIS,SIMULASI,"Angka ilustratif untuk uji logika, bukan data aktual ROKKUS."
+SIM-04,DI_BAWAH_MINIMUM,10,0.0,0,10.0,PERLU_RESTOCK,SIMULASI,"Angka ilustratif untuk uji logika, bukan data aktual ROKKUS."
+SIM-05,PEMBELIAN_TANPA_KUANTITAS,8,,2,,BELUM_DAPAT_DIHITUNG,SIMULASI,"Angka ilustratif untuk uji logika, bukan data aktual ROKKUS."
+SIM-06,BUFFER_BULAN_BERIKUTNYA,18,0.0,0,18.0,RENCANA_DENGAN_BUFFER,SIMULASI,"Angka ilustratif untuk uji logika, bukan data aktual ROKKUS."

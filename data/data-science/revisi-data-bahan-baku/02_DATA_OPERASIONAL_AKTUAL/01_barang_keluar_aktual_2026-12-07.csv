@@ -1,0 +1,6 @@
+﻿id_transaksi,tanggal,nama_item_sebagaimana_dicatat,id_bahan_baku_master,jumlah_keluar,satuan,status_data,catatan
+TXOUT-20261207-001,2026-12-07,Butter,RM004,2.0,pcs,AKTUAL_DARI_CATATAN_UMKM,Bagian Noted; barang diambil dari stok yang sudah tersedia.
+TXOUT-20261207-002,2026-12-07,Cokelat,BELUM_DIPETAKAN,3.0,pcs,AKTUAL_NAMA_DAN_JUMLAH; PEMETAAN_AMBIGU,Tidak dapat dipastikan apakah termasuk selai atau cokelat lain.
+TXOUT-20261207-003,2026-12-07,Keju,BELUM_DIPETAKAN,2.0,pcs,AKTUAL_NAMA_DAN_JUMLAH; DI_LUAR_5_BAHAN_TERKONFIRMASI,Jenis keju tidak disebutkan dan tidak termasuk daftar 5 bahan yang dikonfirmasi saat ini.
+TXOUT-20261207-004,2026-12-07,Paper,BELUM_DIPETAKAN,,pcs,AKTUAL_NAMA; JUMLAH_TIDAK_DICATAT,Jumlah tidak disebutkan; kemungkinan kemasan belum boleh dipastikan sebagai bungkus roti.
+TXOUT-20261207-005,2026-12-07,Susu,BELUM_DIPETAKAN,,pcs,AKTUAL_NAMA; JUMLAH_TIDAK_DICATAT,Jenis susu tidak disebutkan; tidak boleh otomatis dipetakan ke susu kental manis.

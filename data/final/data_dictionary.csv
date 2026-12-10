@@ -1,0 +1,241 @@
+file,kolom,deskripsi
+data/final/master_bahan_baku.csv,id_bahan_baku_rokkus,Kode unik bahan baku pada master ROKKUS.
+data/final/master_bahan_baku.csv,nama_bahan_baku,Nama bahan baku pada master ROKKUS.
+data/final/master_bahan_baku.csv,definisi_operasional,Penjelasan cakupan atau definisi bahan baku.
+data/final/master_bahan_baku.csv,satuan,Satuan pencatatan bahan baku.
+data/final/master_bahan_baku.csv,status_konfirmasi,Status konfirmasi informasi dari UMKM.
+data/final/master_bahan_baku.csv,catatan_referensi_publik,Catatan kecocokan atau keterbatasan referensi publik.
+data/final/master_bahan_baku.csv,brand_rokkus,Merek yang digunakan ROKKUS; kosong jika belum dikonfirmasi.
+data/final/master_bahan_baku.csv,stok_minimum_pcs,Nilai numerik stok minimum; dikosongkan jika belum dikonfirmasi sebagai angka baku.
+data/final/master_bahan_baku.csv,pola_pembelian,Pola pembelian bahan baku berdasarkan keterangan UMKM.
+data/final/master_bahan_baku.csv,target_stok_pembelian_bulanan,Pernyataan target/rentang pembelian bulanan sebagaimana disampaikan UMKM; belum tentu angka per bahan.
+data/final/master_bahan_baku.csv,cadangan_bulan_berikutnya,Keterangan buffer untuk perencanaan pembelian bulan berikutnya.
+data/final/master_bahan_baku.csv,dikonfirmasi_oleh,Nama narasumber yang memberikan konfirmasi.
+data/final/master_bahan_baku.csv,tanggal_konfirmasi,Tanggal konfirmasi informasi.
+data/final/master_bahan_baku.csv,sumber_konfirmasi,Asal atau metode konfirmasi informasi.
+data/final/master_bahan_baku.csv,stok_minimum_keterangan,Keterangan verbal mengenai stok minimum dan batas kepastian informasinya.
+data/final/master_bahan_baku.csv,cadangan_bulan_berikutnya_pcs,Jumlah buffer dalam pcs untuk perencanaan; bukan stok fisik.
+data/final/master_bahan_baku.csv,rentang_pembelian_bulanan_min_pcs,Batas bawah rentang pembelian yang disebutkan; cakupannya masih perlu interpretasi.
+data/final/master_bahan_baku.csv,rentang_pembelian_bulanan_max_pcs,Batas atas rentang pembelian yang disebutkan; cakupannya masih perlu interpretasi.
+data/final/master_bahan_baku.csv,cakupan_rentang_pembelian,Catatan apakah rentang pembelian berlaku per bahan atau keseluruhan.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,id_referensi,Kolom `id_referensi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,jenis_data,Kolom `jenis_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,nomor,Kolom `nomor` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,id_bahan_baku_rokkus,Kode unik bahan baku pada master ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,nama_bahan_baku_rokkus,Kolom `nama_bahan_baku_rokkus` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,status_final,Kolom `status_final` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,nama_produk_publik,Kolom `nama_produk_publik` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,merek_publik_asli,Kolom `merek_publik_asli` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,merek_publik_daftar,Kolom `merek_publik_daftar` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,status_merek_baris,Kolom `status_merek_baris` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,barcode,Kolom `barcode` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,barcode_bersih,Kolom `barcode_bersih` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,status_barcode,Kolom `status_barcode` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,barcode_asli,Kolom `barcode_asli` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,kategori_produk,Kolom `kategori_produk` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,negara_tercantum,Kolom `negara_tercantum` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,sumber_dataset,Kolom `sumber_dataset` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,url_produk,Kolom `url_produk` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,kata_kunci,Kolom `kata_kunci` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,jenis_protein_terbukti,Kolom `jenis_protein_terbukti` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,kelengkapan_data,Kolom `kelengkapan_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,label_review_awal,Kolom `label_review_awal` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,kelayakan_evaluasi,Kolom `kelayakan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,keputusan_evaluasi,Kolom `keputusan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,berubah_dari_review_sebelumnya,Kolom `berubah_dari_review_sebelumnya` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,prioritas_referensi,Kolom `prioritas_referensi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,alasan_evaluasi,Kolom `alasan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,kelompok_konfirmasi,Kolom `kelompok_konfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,pertanyaan_konfirmasi,Kolom `pertanyaan_konfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,id_kelompok_duplikat,Kolom `id_kelompok_duplikat` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,wakil_kelompok_duplikat,Kolom `wakil_kelompok_duplikat` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,nomor_wakil_kelompok,Kolom `nomor_wakil_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,jumlah_anggota_kelompok,Kolom `jumlah_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,nomor_anggota_kelompok,Kolom `nomor_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,barcode_anggota_kelompok,Kolom `barcode_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,catatan_kualitas_data,Kolom `catatan_kualitas_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,catatan_audit,Kolom `catatan_audit` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,status_keputusan_final,Kolom `status_keputusan_final` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,status_penggunaan_di_ROKKUS,Kolom `status_penggunaan_di_ROKKUS` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,sifat_data,Kolom `sifat_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,status_relevansi_terhadap_5_bahan_terkonfirmasi,Kolom `status_relevansi_terhadap_5_bahan_terkonfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,id_bahan_baku_master_baru,Kolom `id_bahan_baku_master_baru` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,nama_bahan_baku_master_baru,Kolom `nama_bahan_baku_master_baru` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,alasan_revisi_scope,Kolom `alasan_revisi_scope` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,rekomendasi_penggunaan,Kolom `rekomendasi_penggunaan` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,id_referensi,Kolom `id_referensi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,jenis_data,Kolom `jenis_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,nomor,Kolom `nomor` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,id_bahan_baku_rokkus,Kode unik bahan baku pada master ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,nama_bahan_baku_rokkus,Kolom `nama_bahan_baku_rokkus` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,status_final,Kolom `status_final` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,nama_produk_publik,Kolom `nama_produk_publik` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,merek_publik_asli,Kolom `merek_publik_asli` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,merek_publik_daftar,Kolom `merek_publik_daftar` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,status_merek_baris,Kolom `status_merek_baris` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,barcode,Kolom `barcode` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,barcode_bersih,Kolom `barcode_bersih` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,status_barcode,Kolom `status_barcode` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,barcode_asli,Kolom `barcode_asli` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,kategori_produk,Kolom `kategori_produk` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,negara_tercantum,Kolom `negara_tercantum` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,sumber_dataset,Kolom `sumber_dataset` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,url_produk,Kolom `url_produk` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,kata_kunci,Kolom `kata_kunci` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,jenis_protein_terbukti,Kolom `jenis_protein_terbukti` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,kelengkapan_data,Kolom `kelengkapan_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,label_review_awal,Kolom `label_review_awal` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,kelayakan_evaluasi,Kolom `kelayakan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,keputusan_evaluasi,Kolom `keputusan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,berubah_dari_review_sebelumnya,Kolom `berubah_dari_review_sebelumnya` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,prioritas_referensi,Kolom `prioritas_referensi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,alasan_evaluasi,Kolom `alasan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,kelompok_konfirmasi,Kolom `kelompok_konfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,pertanyaan_konfirmasi,Kolom `pertanyaan_konfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,id_kelompok_duplikat,Kolom `id_kelompok_duplikat` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,wakil_kelompok_duplikat,Kolom `wakil_kelompok_duplikat` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,nomor_wakil_kelompok,Kolom `nomor_wakil_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,jumlah_anggota_kelompok,Kolom `jumlah_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,nomor_anggota_kelompok,Kolom `nomor_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,barcode_anggota_kelompok,Kolom `barcode_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,catatan_kualitas_data,Kolom `catatan_kualitas_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,catatan_audit,Kolom `catatan_audit` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,status_keputusan_final,Kolom `status_keputusan_final` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,status_penggunaan_di_ROKKUS,Kolom `status_penggunaan_di_ROKKUS` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,sifat_data,Kolom `sifat_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,status_relevansi_terhadap_5_bahan_terkonfirmasi,Kolom `status_relevansi_terhadap_5_bahan_terkonfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,id_bahan_baku_master_baru,Kolom `id_bahan_baku_master_baru` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,nama_bahan_baku_master_baru,Kolom `nama_bahan_baku_master_baru` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,alasan_revisi_scope,Kolom `alasan_revisi_scope` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/03_kandidat_referensi_publik_kategori_selai.csv,rekomendasi_penggunaan,Kolom `rekomendasi_penggunaan` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,id_referensi,Kolom `id_referensi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,jenis_data,Kolom `jenis_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,nomor,Kolom `nomor` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,id_bahan_baku_rokkus,Kode unik bahan baku pada master ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,nama_bahan_baku_rokkus,Kolom `nama_bahan_baku_rokkus` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,status_final,Kolom `status_final` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,nama_produk_publik,Kolom `nama_produk_publik` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,merek_publik_asli,Kolom `merek_publik_asli` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,merek_publik_daftar,Kolom `merek_publik_daftar` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,status_merek_baris,Kolom `status_merek_baris` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,barcode,Kolom `barcode` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,barcode_bersih,Kolom `barcode_bersih` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,status_barcode,Kolom `status_barcode` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,barcode_asli,Kolom `barcode_asli` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,kategori_produk,Kolom `kategori_produk` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,negara_tercantum,Kolom `negara_tercantum` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,sumber_dataset,Kolom `sumber_dataset` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,url_produk,Kolom `url_produk` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,kata_kunci,Kolom `kata_kunci` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,jenis_protein_terbukti,Kolom `jenis_protein_terbukti` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,kelengkapan_data,Kolom `kelengkapan_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,label_review_awal,Kolom `label_review_awal` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,kelayakan_evaluasi,Kolom `kelayakan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,keputusan_evaluasi,Kolom `keputusan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,berubah_dari_review_sebelumnya,Kolom `berubah_dari_review_sebelumnya` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,prioritas_referensi,Kolom `prioritas_referensi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,alasan_evaluasi,Kolom `alasan_evaluasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,kelompok_konfirmasi,Kolom `kelompok_konfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,pertanyaan_konfirmasi,Kolom `pertanyaan_konfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,id_kelompok_duplikat,Kolom `id_kelompok_duplikat` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,wakil_kelompok_duplikat,Kolom `wakil_kelompok_duplikat` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,nomor_wakil_kelompok,Kolom `nomor_wakil_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,jumlah_anggota_kelompok,Kolom `jumlah_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,nomor_anggota_kelompok,Kolom `nomor_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,barcode_anggota_kelompok,Kolom `barcode_anggota_kelompok` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,catatan_kualitas_data,Kolom `catatan_kualitas_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,catatan_audit,Kolom `catatan_audit` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,status_keputusan_final,Kolom `status_keputusan_final` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,status_penggunaan_di_ROKKUS,Kolom `status_penggunaan_di_ROKKUS` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,sifat_data,Kolom `sifat_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,status_relevansi_terhadap_5_bahan_terkonfirmasi,Kolom `status_relevansi_terhadap_5_bahan_terkonfirmasi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,id_bahan_baku_master_baru,Kolom `id_bahan_baku_master_baru` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,nama_bahan_baku_master_baru,Kolom `nama_bahan_baku_master_baru` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,alasan_revisi_scope,Kolom `alasan_revisi_scope` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv,rekomendasi_penggunaan,Kolom `rekomendasi_penggunaan` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+02_DATA_OPERASIONAL_AKTUAL/01_barang_keluar_aktual_2026-12-07.csv,id_transaksi,Identifier unik untuk satu baris transaksi atau event.
+02_DATA_OPERASIONAL_AKTUAL/01_barang_keluar_aktual_2026-12-07.csv,tanggal,Tanggal transaksi atau pencatatan.
+02_DATA_OPERASIONAL_AKTUAL/01_barang_keluar_aktual_2026-12-07.csv,nama_item_sebagaimana_dicatat,Nama item mentah sesuai laporan UMKM; dipertahankan walau belum dipetakan.
+02_DATA_OPERASIONAL_AKTUAL/01_barang_keluar_aktual_2026-12-07.csv,id_bahan_baku_master,Kode bahan baku master jika pemetaan dapat dipastikan.
+02_DATA_OPERASIONAL_AKTUAL/01_barang_keluar_aktual_2026-12-07.csv,jumlah_keluar,Jumlah barang keluar jika kuantitas tercatat.
+02_DATA_OPERASIONAL_AKTUAL/01_barang_keluar_aktual_2026-12-07.csv,satuan,Satuan pencatatan bahan baku.
+02_DATA_OPERASIONAL_AKTUAL/01_barang_keluar_aktual_2026-12-07.csv,status_data,Status keaktualan atau kelengkapan data.
+02_DATA_OPERASIONAL_AKTUAL/01_barang_keluar_aktual_2026-12-07.csv,catatan,"Catatan tambahan mengenai nilai, asumsi, atau keterbatasan data."
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,id_transaksi,Identifier unik untuk satu baris transaksi atau event.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,tanggal,Tanggal transaksi atau pencatatan.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,nama_item_sebagaimana_dicatat,Nama item mentah sesuai laporan UMKM; dipertahankan walau belum dipetakan.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,id_bahan_baku_master,Kode bahan baku master jika pemetaan dapat dipastikan.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,nominal_pembelian,Nominal pembelian dalam rupiah.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,jumlah_masuk,Jumlah barang masuk jika kuantitas tercatat.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,satuan_jumlah,Satuan untuk kolom kuantitas.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,satuan_nominal,Mata uang untuk kolom nominal.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,status_data,Status keaktualan atau kelengkapan data.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,catatan,"Catatan tambahan mengenai nilai, asumsi, atau keterbatasan data."
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,status_pemetaan,Status apakah item mentah sudah dapat dipetakan ke master.
+02_DATA_OPERASIONAL_AKTUAL/02_pembelian_tambahan_aktual_2026-12-07.csv,jumlah_masuk_status,Kolom `jumlah_masuk_status` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,id_snapshot,Identifier unik baris snapshot stok.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,tanggal,Tanggal transaksi atau pencatatan.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,nama_item,Nama item sesuai snapshot laporan.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,jumlah_sisa,Jumlah stok tersisa yang dilaporkan.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,jumlah_pembanding,Jumlah stok awal/pembanding yang dilaporkan.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,satuan,Satuan pencatatan bahan baku.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,status_data,Status keaktualan atau kelengkapan data.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,catatan,"Catatan tambahan mengenai nilai, asumsi, atau keterbatasan data."
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,makna_angka,Penjelasan interpretasi angka pada snapshot.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,id_bahan_baku_master,Kode bahan baku master jika pemetaan dapat dipastikan.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,status_pemetaan,Status apakah item mentah sudah dapat dipetakan ke master.
+02_DATA_OPERASIONAL_AKTUAL/03_snapshot_stok_item_lain_2026-12-07.csv,satuan_status,Status kepastian satuan item.
+02_DATA_OPERASIONAL_AKTUAL/04_ringkasan_penjualan_keuangan_2026-12-07.csv,tanggal,Tanggal transaksi atau pencatatan.
+02_DATA_OPERASIONAL_AKTUAL/04_ringkasan_penjualan_keuangan_2026-12-07.csv,metrik,Nama metrik penjualan atau keuangan.
+02_DATA_OPERASIONAL_AKTUAL/04_ringkasan_penjualan_keuangan_2026-12-07.csv,nilai,Nilai metrik sebagaimana tercatat.
+02_DATA_OPERASIONAL_AKTUAL/04_ringkasan_penjualan_keuangan_2026-12-07.csv,satuan,Satuan pencatatan bahan baku.
+02_DATA_OPERASIONAL_AKTUAL/04_ringkasan_penjualan_keuangan_2026-12-07.csv,status_data,Status keaktualan atau kelengkapan data.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,id_transaksi,Identifier unik untuk satu baris transaksi atau event.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,tanggal,Tanggal transaksi atau pencatatan.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,periode_bulan,Periode rekap dalam format YYYY-MM.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,nama_item_sebagaimana_dicatat,Nama item mentah sesuai laporan UMKM; dipertahankan walau belum dipetakan.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,id_bahan_baku_master,Kode bahan baku master jika pemetaan dapat dipastikan.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,status_pemetaan,Status apakah item mentah sudah dapat dipetakan ke master.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,jenis_transaksi,"Jenis pergerakan stok, misalnya barang masuk atau barang keluar."
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,jumlah_pcs,Kuantitas transaksi dalam pcs jika tercatat.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,jumlah_pembanding_pcs,Kuantitas pembanding atau stok awal yang disebut dalam laporan.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,nominal_rp,Nominal transaksi dalam rupiah jika tersedia.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,tipe_data,Penanda apakah baris merupakan data aktual atau simulasi.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,sumber_dokumen,Nama atau identitas dokumen sumber.
+03_TEMPLATE_DAN_SIMULASI/01_ledger_transaksi_stok_bahan_baku.csv,catatan,"Catatan tambahan mengenai nilai, asumsi, atau keterbatasan data."
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,id_transaksi,Identifier unik untuk satu baris transaksi atau event.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,tanggal,Tanggal transaksi atau pencatatan.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,periode_bulan,Periode rekap dalam format YYYY-MM.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,nama_item_sebagaimana_dicatat,Nama item mentah sesuai laporan UMKM; dipertahankan walau belum dipetakan.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,id_bahan_baku_master,Kode bahan baku master jika pemetaan dapat dipastikan.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,status_pemetaan,Status apakah item mentah sudah dapat dipetakan ke master.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,jenis_transaksi,"Jenis pergerakan stok, misalnya barang masuk atau barang keluar."
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,jumlah_pcs,Kuantitas transaksi dalam pcs jika tercatat.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,jumlah_pembanding_pcs,Kuantitas pembanding atau stok awal yang disebut dalam laporan.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,nominal_rp,Nominal transaksi dalam rupiah jika tersedia.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,tipe_data,Penanda apakah baris merupakan data aktual atau simulasi.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,sumber_dokumen,Nama atau identitas dokumen sumber.
+03_TEMPLATE_DAN_SIMULASI/02_template_transaksi_stok_bahan_baku.csv,catatan,"Catatan tambahan mengenai nilai, asumsi, atau keterbatasan data."
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,periode_bulan,Periode rekap dalam format YYYY-MM.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,id_bahan_baku_rokkus,Kode unik bahan baku pada master ROKKUS.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,nama_bahan_baku,Nama bahan baku pada master ROKKUS.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,satuan,Satuan pencatatan bahan baku.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,stok_minimum_pcs,Nilai numerik stok minimum; dikosongkan jika belum dikonfirmasi sebagai angka baku.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,stok_awal_pcs,Stok awal ilustratif untuk skenario uji.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,total_masuk_pcs,Total barang masuk selama periode dalam pcs.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,total_keluar_pcs,Total barang keluar selama periode dalam pcs.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,stok_akhir_pcs,"Jumlah stok akhir; dihitung jika stok awal, masuk, dan keluar tersedia."
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,rencana_pembelian_bulan_berikutnya_pcs,Jumlah rencana pembelian periode berikutnya jika dapat dihitung dari data.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,cadangan_pcs,Jumlah buffer perencanaan dalam pcs; bukan stok fisik.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,stok_minimum_status,Status kepastian nilai stok minimum dan apakah boleh menjadi ambang otomatis.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,status_stok,Status hasil rekap stok atau keterangan bahwa data belum cukup.
+03_TEMPLATE_DAN_SIMULASI/03_template_rekap_stok_bulanan.csv,catatan,"Catatan tambahan mengenai nilai, asumsi, atau keterbatasan data."
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,skenario_id,Identifier unik skenario uji.
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,nama_skenario,Nama skenario pengujian.
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,stok_awal_pcs,Stok awal ilustratif untuk skenario uji.
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,barang_masuk_pcs,Jumlah barang masuk ilustratif pada skenario uji.
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,barang_keluar_pcs,Jumlah barang keluar ilustratif pada skenario uji.
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,stok_akhir_hasil_uji_pcs,Hasil perhitungan stok akhir pada skenario uji.
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,hasil_uji_yang_diharapkan,Hasil yang diharapkan dari skenario pengujian.
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,tipe_data,Penanda apakah baris merupakan data aktual atau simulasi.
+05_SIMULASI_UJI/01_skenario_uji_analisis_stok.csv,catatan,"Catatan tambahan mengenai nilai, asumsi, atau keterbatasan data."

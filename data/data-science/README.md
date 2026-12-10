@@ -39,49 +39,50 @@ Bagian Data Science mendukung pengembangan aplikasi pengelolaan dan pemantauan s
 
 ## 4. Struktur Folder
 
+Struktur folder pada repository mengikuti pemisahan antara output final bahan baku dan ruang kerja Data Science.
+
 ```text
-Data-Science/
-├── notebooks/
-│   ├── ROKKUS_Data_Preparation.ipynb
-│   └── ROKKUS_Data_Science.ipynb
-├── data/
-│   ├── raw/
-│   │   ├── master_produk_rokkus.csv
-│   │   ├── stok_awal.csv
-│   │   ├── transaksi_stok.csv
-│   ├── dictionary/
-│   │   ├── data_dictionary_dataset_bahan_baku_final.csv
-│   │   ├── data_dictionary_produk_jadi.csv
-│   │   ├── data_dictionary_stok_rokkus_final.csv
-│   │   └── data_dictionary_transaksi_produk.csv
-│   └── processed/
-│       ├── dataset_bahan_baku_final.csv
-│       ├── dataset_produk_jadi_final.csv
-│       ├── dataset_stok_rokkus_final.csv
-│       ├── hasil_klasifikasi_stok_rokkus.csv
-│       └── ringkasan_stok_rokkus.csv
-├── outputs/
-│   ├── dashboard_summary_rokkus.csv
-│   ├── grafik_distribusi_status.png
-│   ├── grafik_stok_masuk_keluar.png
-│   ├── grafik_stok_per_kategori.png
-│   ├── eda_perbandingan_stok_produk.png
-│   ├── eda_status_bahan_baku.png
-│   ├── eda_status_produk_jadi.png
-│   ├── eda_stok_akhir_bahan_baku.png
-│   ├── eda_stok_produk_per_kategori.png
-│   ├── hasil_pengujian_fungsional.csv
-│   └── hasil_pengujian_dataset_final.csv
-├── requirements.txt
-└── README.md
+ROKKUS_Project/
+└── data/
+    ├── README.md
+    ├── final/
+    │   ├── master_bahan_baku.csv
+    │   ├── analisis_stok_bahan_baku.csv
+    │   ├── hasil_analisis_stok.json
+    │   └── data_dictionary.csv
+    └── data-science/
+        ├── data/
+        │   ├── raw/
+        │   ├── dictionary/
+        │   └── processed/
+        ├── notebooks/
+        ├── outputs/
+        │   ├── preprocessing/
+        │   ├── visualisasi/
+        │   ├── pengujian/
+        │   └── integrasi/
+        ├── revisi-data-bahan-baku/
+        └── rokkus-dashboard/
 ```
+
+### Pengelompokan File
+
+- **Output final bahan baku:** `../final/` berisi master bahan baku terkonfirmasi, hasil analisis stok bahan baku, JSON hasil analisis, dan data dictionary untuk konsumsi/integrasi.
+- **Data sumber dan hasil olahan Data Science:** `data/` menyimpan dataset raw, data dictionary dataset sintetis, serta dataset processed yang digunakan notebook dan dashboard.
+- **Notebook:** `notebooks/` menyimpan notebook Data Preparation, Data Science, dan Data Wrangling/Preprocessing dalam satu lokasi.
+- **Output preprocessing:** `outputs/preprocessing/` menyimpan ringkasan status, analisis kategori, produk low/empty, hasil data quality, dan ringkasan preprocessing.
+- **Output analisis:** `outputs/visualisasi/`, `outputs/pengujian/`, dan `outputs/integrasi/` menyimpan hasil sesuai jenisnya.
+- **Revisi bahan baku:** `revisi-data-bahan-baku/` menyimpan sumber revisi, data operasional, template, audit, hasil seleksi, dan bahan kerja analisis. Empat file yang dipublikasikan sebagai output final tersedia pada `data/final/`.
+- **Dashboard:** `rokkus-dashboard/` berisi aplikasi Streamlit, komponen tampilan, dokumentasi pengujian, dan fungsi pembacaan data. Dashboard tetap membaca dataset kanonis dari `data/processed/` dan `data/raw/`.
+
+Folder `data/data-preprocessing/` telah dihapus. Notebook dan output preprocessing dipindahkan ke dalam struktur `data/data-science/`, sedangkan dataset bersih yang identik dengan dataset stok final tidak disimpan sebagai salinan kedua.
 
 ## 5. Notebook
 
 Folder `notebooks/` berisi dua notebook dengan tujuan dan sumber data yang berbeda:
 
 - **`ROKKUS_Data_Preparation.ipynb`**: berfokus pada penyusunan dataset sintetis untuk simulasi stok produk jadi ROKKUS. Tahapannya meliputi pembuatan master produk, stok awal dan transaksi, pemeriksaan kualitas data, preprocessing dan perhitungan stok akhir, klasifikasi status stok berbasis aturan (Safe/Low/Empty), EDA, visualisasi, evaluasi, serta pengujian fungsional.
-- **`ROKKUS_Data_Science.ipynb`**: berisi dua kelompok analisis yang dipisahkan secara jelas. Pertama, eksplorasi dataset publik inventaris sebagai referensi untuk memahami konsep pergerakan stok dan reorder point. Kedua, pemeriksaan kualitas, EDA, visualisasi, dan pengujian dataset sintetis ROKKUS, termasuk dataset produk jadi dan bahan baku. Dataset publik hanya digunakan sebagai referensi pembelajaran; data dan hasil dari dataset publik tidak dianggap sebagai data operasional ROKKUS.
+- **`ROKKUS_Data_Wrangling_Preprocessing.ipynb`**: menjalankan wrangling/preprocessing dataset sintetis, menyimpan dataset stok ke `data/processed/dataset_stok_rokkus_final.csv`, dan menyimpan laporan antara ke `outputs/preprocessing/`.\n- **`ROKKUS_Data_Science.ipynb`**: berisi dua kelompok analisis yang dipisahkan secara jelas. Pertama, eksplorasi dataset publik inventaris sebagai referensi untuk memahami konsep pergerakan stok dan reorder point. Kedua, pemeriksaan kualitas, EDA, visualisasi, dan pengujian dataset sintetis ROKKUS, termasuk dataset produk jadi dan bahan baku. Dataset publik hanya digunakan sebagai referensi pembelajaran; data dan hasil dari dataset publik tidak dianggap sebagai data operasional ROKKUS.
 
 Dengan demikian, notebook Data Preparation mendokumentasikan proses pembentukan dan pengolahan data simulasi, sedangkan notebook Data Science mendokumentasikan analisis dataset referensi publik dan analisis lanjutan terhadap dataset sintetis ROKKUS.
 
@@ -149,7 +150,6 @@ Project ini memakai dua skema status untuk produk jadi dengan tujuan berbeda. Ke
 
 | Skema | File | Aturan | Hasil |
 |---|---|---|---|
-| Batas tetap (utama, untuk integrasi aplikasi) | `dataset_stok_rokkus_final.csv`, `hasil_klasifikasi_stok_rokkus.csv`, `dashboard_summary_rokkus.csv` | Empty = 0, Low = 1-5, Safe > 5 | Safe 16, Low 8, Empty 5 |
 | Batas per produk (`min_stock`) | `dataset_produk_jadi_final.csv`, notebook `ROKKUS_Data_Science.ipynb` | Habis = 0, Menipis <= min_stock, Aman > min_stock | Aman 20, Menipis 4, Habis 5 |
 
 Pemetaan antar skema:
@@ -246,24 +246,30 @@ Pengujian perlu dijalankan kembali apabila dataset, proses preprocessing, atau a
 
 ## 11. Output
 
-Folder `outputs/` digunakan untuk menyimpan hasil pengolahan, visualisasi, dan pengujian, meliputi:
+Folder `outputs/` digunakan untuk menyimpan hasil pengolahan, visualisasi, pengujian, dan kebutuhan integrasi.
 
-- `dashboard_summary_rokkus.csv`: ringkasan jumlah produk, stok akhir, stok masuk, stok keluar, dan distribusi status stok.
-- `grafik_stok_per_kategori.png`: visualisasi total stok akhir berdasarkan kategori.
-- `grafik_stok_masuk_keluar.png`: visualisasi perbandingan stok masuk dan stok keluar berdasarkan kategori.
-- `grafik_distribusi_status.png`: visualisasi distribusi status stok produk.
-- `eda_perbandingan_stok_produk.png`: visualisasi perbandingan stok produk.
-- `eda_status_bahan_baku.png`: visualisasi status stok bahan baku.
-- `eda_status_produk_jadi.png`: visualisasi status stok produk jadi.
-- `eda_stok_akhir_bahan_baku.png`: visualisasi stok akhir bahan baku.
-- `eda_stok_produk_per_kategori.png`: visualisasi stok produk berdasarkan kategori.
-- `hasil_pengujian_fungsional.csv`: hasil pengujian fungsional Data Preparation.
-- `hasil_pengujian_dataset_final.csv`: hasil pengujian dataset Data Science.
+### Ringkasan Dashboard
 
-Seluruh output merupakan hasil pengolahan dataset sintetis dan disiapkan sebagai bahan pendukung pengembangan serta diskusi integrasi dengan tim Full-stack dan Gen AI.
+- `outputs/dashboard_summary_rokkus.csv`: ringkasan jumlah produk, stok akhir, stok masuk, stok keluar, dan distribusi status stok.
 
----
+### Visualisasi
 
-**Project:** Pengembangan Aplikasi Pengelolaan dan Pemantauan Stok Harian Terintegrasi pada UMKM ROKKUS Mardani Raya
+- `outputs/visualisasi/grafik_stok_per_kategori.png`: visualisasi total stok akhir berdasarkan kategori.
+- `outputs/visualisasi/grafik_stok_masuk_keluar.png`: visualisasi perbandingan stok masuk dan stok keluar berdasarkan kategori.
+- `outputs/visualisasi/grafik_distribusi_status.png`: visualisasi distribusi status stok produk.
+- `outputs/visualisasi/eda_perbandingan_stok_produk.png`: visualisasi perbandingan stok produk.
+- `outputs/visualisasi/eda_status_bahan_baku.png`: visualisasi status stok bahan baku.
+- `outputs/visualisasi/eda_status_produk_jadi.png`: visualisasi status stok produk jadi.
+- `outputs/visualisasi/eda_stok_akhir_bahan_baku.png`: visualisasi stok akhir bahan baku.
+- `outputs/visualisasi/eda_stok_produk_per_kategori.png`: visualisasi stok produk berdasarkan kategori.
 
-**Divisi:** Data Science
+### Pengujian
+
+- `outputs/pengujian/hasil_pengujian_fungsional.csv`: hasil pengujian fungsional Data Preparation.
+- `outputs/pengujian/hasil_pengujian_dataset_final.csv`: hasil pengujian dataset Data Science.
+
+### Integrasi
+
+Folder `outputs/integrasi/` menyimpan dokumentasi kesiapan integrasi, hasil analisis stok bahan baku aktual, dan README pendukung integrasi.
+
+Seluruh output analisis dataset sintetis disiapkan sebagai bahan pendukung pengembangan serta diskusi integrasi dengan tim Full-stack dan Gen AI. Hasil analisis stok bahan baku aktual disimpan terpisah pada folder integrasi.
