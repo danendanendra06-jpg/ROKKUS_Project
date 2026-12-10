@@ -264,11 +264,18 @@ def train_and_evaluate_forecast(
         "results": results,
         "asumsi": [
             "Tanggal tanpa transaksi dianggap memiliki barang_masuk=0 dan barang_keluar=0.",
-            "Estimasi stok masa depan mengasumsikan barang_masuk_masa_depan=0 jika tidak ada jadwal restock.",
+            "Proyeksi stok horizon h: stok_saat_ini - (prediksi_keluar_harian_t+1 * h), dibatasi minimal 0.",
+            "Kebutuhan harian dianggap tetap sepanjang horizon dan barang_masuk_masa_depan=0 (tidak ada jadwal restock).",
         ],
+        "evaluasi_langsung": {
+            "target": "kebutuhan (barang_keluar) hari berikutnya (t+1)",
+            "periode_data": "30 hari transaksi (2026-09-01 s/d 2026-09-30)",
+        },
         "keterbatasan": (
-            "Histori transaksi hanya mencakup 30 hari dengan data sparse, sehingga evaluasi langsung "
-            "hanya valid untuk next-day demand (t+1). Proyeksi horizon 7, 14, dan 30 hari merupakan ekstrapolasi."
+            "Dataset evaluasi hanya mencakup 30 hari transaksi dengan data sparse. Evaluasi langsung "
+            "(MAE/RMSE/WAPE) hanya dilakukan untuk target kebutuhan hari berikutnya (t+1). Horizon 7, 14, dan "
+            "30 hari adalah PROYEKSI berbasis asumsi, bukan hasil evaluasi langsung per horizon, sehingga "
+            "belum tervalidasi dan harus diperlakukan sebagai estimasi; ketidakpastiannya membesar seiring horizon."
         ),
     }
     out_meta_path.parent.mkdir(parents=True, exist_ok=True)
@@ -300,6 +307,10 @@ def predict_future_stock(
 
     Rumus: Stok masa depan = max(0.0, stok_saat_ini + 0 - pred_keluar_harian * horizon)
     (Asumsi barang masuk masa depan = 0 karena tidak ada jadwal masuk).
+
+    KETERBATASAN: model hanya dievaluasi langsung untuk kebutuhan hari berikutnya (t+1)
+    pada 30 hari data transaksi. Untuk horizon > 1 hasil ini adalah PROYEKSI
+    (kebutuhan harian dianggap tetap), bukan prediksi yang tervalidasi per horizon.
     """
     stok_saat_ini = float(item.get("stok_saat_ini", 0.0))
     batas_minimum = float(item.get("batas_minimum", 0.0))

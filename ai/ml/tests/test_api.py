@@ -15,6 +15,7 @@ Jalankan:
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -422,18 +423,110 @@ def test_forecast_stock_model_unavailable(monkeypatch):
     assert resp.status_code == 503
 
 
-def test_forecast_stock_insufficient_item_history(monkeypatch):
-    from src import forecast as forecast_mod
+def _assert_no_fake_prediction(resp):
+    """Respons gagal tidak boleh membawa hasil prediksi palsu."""
+    assert resp.status_code >= 400
+    body = resp.json()
+    text = json.dumps(body)
+    assert "predicted_stock" not in text
+    assert "predicted_status" not in text
+    assert "results" not in body
 
-    def _raise_item_err(*args, **kwargs):
-        raise ValueError("insufficient history")
 
-    monkeypatch.setattr(forecast_mod, "predict_future_stock", _raise_item_err)
+def test_forecast_stock_success_contract_unchanged():
     resp = client.post(
         "/ml/forecast-stock",
         json={"horizon_days": 7, "items": [_sample_forecast_item()]},
     )
     assert resp.status_code == 200
-    item = resp.json()["results"][0]
-    assert item["model_version"] == "na"
-    assert "insufficient history" in item["notes"]
+    body = resp.json()
+    assert {"total_items", "results", "status", "model_ready", "versi_model", "keterangan"} <= set(body)
+    item = body["results"][0]
+    assert {
+        "id_barang", "nama_barang", "horizon_days", "predicted_stock",
+        "predicted_status", "batas_minimum", "model_version", "notes",
+    } <= set(item)
+    assert item["model_version"] == "forecast_v1"
+    assert item["notes"] is None
+
+
+@pytest.mark.parametrize(
+    "exc, expected_status",
+    [
+        (ValueError("input tidak valid"), 422),
+        (KeyError("kolom"), 422),
+        (TypeError("tipe salah"), 422),
+        (FileNotFoundError("model hilang"), 503),
+        (RuntimeError("kesalahan tak terduga"), 500),
+    ],
+)
+def test_forecast_stock_prediction_failure_is_http_error_not_fallback(
+    monkeypatch, exc, expected_status
+):
+    from src import forecast as forecast_mod
+
+    monkeypatch.setattr(forecast_mod, "load_forecast_model", lambda: object())
+
+    def _fail(*args, **kwargs):
+        raise exc
+
+    monkeypatch.setattr(forecast_mod, "predict_future_stock", _fail)
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={"horizon_days": 7, "items": [_sample_forecast_item()]},
+    )
+    assert resp.status_code == expected_status
+    _assert_no_fake_prediction(resp)
+
+
+def test_forecast_stock_failure_never_returns_zero_menipis_fallback(monkeypatch):
+    from src import forecast as forecast_mod
+
+    monkeypatch.setattr(forecast_mod, "load_forecast_model", lambda: object())
+    monkeypatch.setattr(
+        forecast_mod,
+        "predict_future_stock",
+        lambda *a, **k: (_ for _ in ()).throw(ValueError("gagal")),
+    )
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={"horizon_days": 7, "items": [_sample_forecast_item()]},
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"]["id_barang"] == "PR001"
+    assert "menipis" not in json.dumps(resp.json())
+
+
+def test_forecast_stock_one_failing_item_fails_whole_request(monkeypatch):
+    from src import forecast as forecast_mod
+
+    monkeypatch.setattr(forecast_mod, "load_forecast_model", lambda: object())
+    calls = {"n": 0}
+
+    def _second_fails(item, horizon, model, cfg):
+        calls["n"] += 1
+        if item["id_barang"] == "PR002":
+            raise ValueError("data PR002 tidak valid")
+        return {"predicted_stock": 10.0, "predicted_status": "aman"}
+
+    monkeypatch.setattr(forecast_mod, "predict_future_stock", _second_fails)
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={
+            "horizon_days": 7,
+            "items": [_sample_forecast_item("PR001"), _sample_forecast_item("PR002")],
+        },
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"]["id_barang"] == "PR002"
+    _assert_no_fake_prediction(resp)
+
+
+def test_forecast_stock_invalid_input_returns_422():
+    bad = _sample_forecast_item()
+    bad["stok_saat_ini"] = -5.0
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={"horizon_days": 7, "items": [bad]},
+    )
+    assert resp.status_code == 422

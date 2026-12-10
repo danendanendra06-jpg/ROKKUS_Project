@@ -106,7 +106,12 @@ def run_classification_fe_experiment(config_path: Path) -> pd.DataFrame:
 
 
 def run_forecasting_experiments(config_path: Path, horizon: int = 7) -> pd.DataFrame:
-    """Jalankan evaluasi forecasting menggunakan pipeline dataset terbaru."""
+    """Jalankan evaluasi forecasting menggunakan pipeline dataset terbaru.
+
+    Catatan: evaluasi langsung hanya untuk target kebutuhan hari berikutnya (t+1)
+    pada 30 hari transaksi; parameter `horizon` tidak memengaruhi evaluasi ini.
+    Horizon 7/14/30 hari adalah proyeksi, bukan hasil evaluasi langsung.
+    """
     import tempfile
 
     # Simpan artefak ke direktori sementara agar model produksi tidak tertimpa.

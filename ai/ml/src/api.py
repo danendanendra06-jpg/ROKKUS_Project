@@ -397,28 +397,21 @@ async def stock_status_endpoint(request: StockStatusRequest) -> StockStatusRespo
     response_model=ForecastResponse,
     summary="Forecast Stock Levels",
     description=(
-        "Prediksi jumlah stok di masa mendatang untuk satu atau beberapa SKU. "
-        "Horizon dapat diatur hingga 30 hari, namun saat ini hanya horizon_days=7 didukung. "
-        "Fitur yang digunakan tidak mengandung kebocoran data – semua dihitung hanya dari data historis yang tersedia."
+        "Prediksi jumlah stok di masa mendatang untuk satu atau beberapa SKU (horizon 1-30 hari). "
+        "Evaluasi langsung model hanya dilakukan untuk kebutuhan hari berikutnya (t+1) pada 30 hari data transaksi; "
+        "horizon 7/14/30 hari adalah PROYEKSI (kebutuhan harian dianggap tetap, tanpa stok masuk di masa depan) "
+        "dan harus diperlakukan sebagai estimasi, bukan hasil tervalidasi. "
+        "Jika prediksi gagal, API mengembalikan error HTTP (422/503/500), bukan nilai default."
     ),
     responses={
         200: {"description": "Forecast berhasil"},
-        400: {"description": "Input tidak valid atau horizon tidak didukung"},
+        400: {"description": "Horizon di luar rentang 1-30 hari"},
+        422: {"description": "Input tidak valid"},
         503: {"description": "Model forecasting belum tersedia"},
         500: {"description": "Kesalahan internal server"},
     },
 )
 async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
-    # Validate horizon (1 to 30 days supported)
-    if not (1 <= request.horizon_days <= 30):
-        raise HTTPException(
-            status_code=400,
-            detail={
-                "error": "unsupported_horizon",
-                "pesan": "horizon_days harus berada di antara 1 sampai 30 hari",
-            },
-        )
-
     # Load config
     import yaml
     from src import forecast as forecast_mod
@@ -443,19 +436,31 @@ async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
                 model=model,
                 cfg=cfg,
             )
+        except (ValueError, KeyError, TypeError) as e:
+            # Input item tidak dapat diproses -> 422, bukan hasil palsu.
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "error": "invalid_forecast_input",
+                    "id_barang": item.id_barang,
+                    "pesan": str(e),
+                },
+            )
+        except FileNotFoundError as e:
+            raise HTTPException(
+                status_code=503,
+                detail={"error": "model_not_found", "pesan": str(e)},
+            )
         except Exception as e:
-            # Insufficient history or other error – return a note but keep processing
-            results.append(ForecastResultItem(
-                id_barang=item.id_barang,
-                nama_barang=item.nama_barang,
-                horizon_days=request.horizon_days,
-                predicted_stock=0.0,
-                predicted_status="menipis",
-                batas_minimum=item.batas_minimum,
-                model_version="na",
-                notes=str(e),
-            ))
-            continue
+            logger.exception("Unexpected error saat forecast_stock (id_barang=%s)", item.id_barang)
+            raise HTTPException(
+                status_code=500,
+                detail={
+                    "error": "forecast_failed",
+                    "id_barang": item.id_barang,
+                    "pesan": str(e),
+                },
+            )
         results.append(ForecastResultItem(
             id_barang=item.id_barang,
             nama_barang=item.nama_barang,
@@ -498,6 +503,10 @@ app.include_router(router)
 @app.exception_handler(422)
 async def validation_exception_handler(request: Request, exc) -> JSONResponse:
     """Override 422 untuk pesan error yang lebih deskriptif."""
+    # HTTPException(422) yang dibuat endpoint membawa detail terstruktur
+    # (mis. id_barang item penyebab); pertahankan agar klien dapat memakainya.
+    if isinstance(getattr(exc, "detail", None), dict):
+        return JSONResponse(status_code=422, content={"detail": exc.detail})
     return JSONResponse(
         status_code=422,
         content={
