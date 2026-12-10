@@ -128,7 +128,7 @@ async def generate_actual_stock_summary(
     try:
         adapter = DSDatasetAdapter()
         actual_req, actual_meta = adapter.load_actual_analysis_json()
-        return service.generate_actual_analysis_summary(
+        return await service.generate_actual_analysis_summary(
             actual_req,
             source=actual_meta.get("source", "ds_final_actual_dec2026"),
         )

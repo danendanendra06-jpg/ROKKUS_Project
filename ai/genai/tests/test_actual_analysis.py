@@ -77,10 +77,7 @@ def test_actual_endpoint_error_404_and_422():
         assert res_422.status_code == 422
 
 
-def test_actual_summary_gemini_valid_and_fallback():
-    adapter = DSDatasetAdapter()
-    req, _ = adapter.load_actual_analysis_json()
-
+def test_actual_endpoint_gemini_valid_and_timeout_fallback():
     class ValidGeminiMock(BaseSummaryLLMService):
         @property
         def provider_name(self) -> str:
@@ -91,10 +88,6 @@ def test_actual_summary_gemini_valid_and_fallback():
                 "summary": "Snapshot aktual 2026-12-07 mencatat 5 bahan baku; Butter/Margarine keluar 2 pcs, stok akhir belum tersedia."
             })
 
-    res_ok = DailySummaryService(llm_service=ValidGeminiMock()).generate_actual_analysis_summary(req)
-    assert res_ok.provider == "gemini-3.8-flash"
-    assert "Butter/Margarine keluar 2 pcs" in res_ok.summary
-
     class TimeoutGeminiMock(BaseSummaryLLMService):
         @property
         def provider_name(self) -> str:
@@ -103,6 +96,23 @@ def test_actual_summary_gemini_valid_and_fallback():
         async def generate_summary_json(self, system_prompt, user_prompt, valid_item_refs, context):
             raise TimeoutError("504 DEADLINE_EXCEEDED")
 
-    res_fb = DailySummaryService(llm_service=TimeoutGeminiMock()).generate_actual_analysis_summary(req)
-    assert res_fb.provider == "deterministic_fallback"
-    assert "Stok fisik akhir belum tersedia (null)" in res_fb.summary
+    client = TestClient(app)
+    app.dependency_overrides[get_summary_service] = lambda: DailySummaryService(llm_service=ValidGeminiMock())
+    try:
+        res_ok = client.post("/api/v1/summary/actual")
+        assert res_ok.status_code == 200
+        body_ok = res_ok.json()
+        assert body_ok["provider"] == "gemini-3.8-flash"
+        assert "Butter/Margarine keluar 2 pcs" in body_ok["summary"]
+    finally:
+        app.dependency_overrides.clear()
+
+    app.dependency_overrides[get_summary_service] = lambda: DailySummaryService(llm_service=TimeoutGeminiMock())
+    try:
+        res_fb = client.post("/api/v1/summary/actual")
+        assert res_fb.status_code == 200
+        body_fb = res_fb.json()
+        assert body_fb["provider"] == "deterministic_fallback"
+        assert "Stok fisik akhir belum tersedia (null)" in body_fb["summary"]
+    finally:
+        app.dependency_overrides.clear()
