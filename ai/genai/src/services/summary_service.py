@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 import logging
+import re
 from typing import Any, Dict, List, Optional
 
 from ..core.guardrails import (
@@ -262,6 +263,144 @@ class DailySummaryService:
             ml_forecasts=ml_forecasts,
         )
 
+    async def agenerate_summary(
+        self,
+        request: DailyStockSummaryRequest,
+        provider: Optional[str] = None,
+        is_synthetic: bool = True,
+        source: str = "synthetic_input",
+        ml_predictions: Optional[List[Dict[str, Any]]] = None,
+        ml_forecasts: Optional[List[Dict[str, Any]]] = None,
+    ) -> DailyStockSummaryResponse:
+        """Versi async non-blocking untuk endpoint FastAPI tanpa ThreadPoolExecutor/asyncio.run."""
+        resolved_provider = provider or getattr(self.llm_service, "provider_name", "mock")
+        processed_items: List[ProcessedStockItem] = []
+        empty_items: List[ProcessedStockItem] = []
+        low_items: List[ProcessedStockItem] = []
+        safe_items: List[ProcessedStockItem] = []
+        valid_item_refs: Dict[str, ProcessedStockItem] = {}
+
+        for idx, item in enumerate(request.items):
+            status = evaluate_stock_status(item.current_stock, item.minimum_stock)
+            desc = STOCK_STATUS_DESCRIPTIONS.get(status, "")
+            ref = item.id if item.id else f"ITEM_{idx+1}"
+            processed = ProcessedStockItem(
+                id=item.id,
+                item_ref=ref,
+                name=item.name,
+                category=item.category,
+                current_stock=item.current_stock,
+                minimum_stock=item.minimum_stock,
+                unit=item.unit,
+                status=status,
+                status_description=desc,
+            )
+            processed_items.append(processed)
+            valid_item_refs[ref] = processed
+            if status == StockStatus.EMPTY:
+                empty_items.append(processed)
+            elif status == StockStatus.LOW:
+                low_items.append(processed)
+            else:
+                safe_items.append(processed)
+
+        counts = StockStatusCounts(
+            empty=len(empty_items),
+            low=len(low_items),
+            safe=len(safe_items),
+            total_items=len(processed_items),
+        )
+        date_str = request.date.isoformat()
+        store_name = request.store_name or "UMKM ROKKUS Mardani Raya"
+
+        system_prompt = SummaryPromptBuilder.build_system_prompt()
+        user_prompt = SummaryPromptBuilder.build_user_prompt(
+            date_str=date_str,
+            store_name=store_name,
+            processed_items=processed_items,
+            status_counts=counts,
+            ml_predictions=ml_predictions,
+            ml_forecasts=ml_forecasts,
+        )
+        context: Dict[str, Any] = {
+            "date": date_str,
+            "store_name": store_name,
+            "status_counts": counts.model_dump(),
+            "items": processed_items,
+        }
+
+        fallback_applied = False
+        guardrail_status = "passed"
+        validation_result: Optional[GuardrailValidationResult] = None
+        try:
+            raw_llm_output = await self.llm_service.generate_summary_json(
+                system_prompt, user_prompt, valid_item_refs, context
+            )
+            validation_result = self.guardrail.validate(
+                raw_output=raw_llm_output,
+                valid_item_refs=valid_item_refs,
+                processed_items_by_ref=valid_item_refs,
+                ml_forecasts=ml_forecasts,
+            )
+        except Exception as e:
+            logger.warning(f"Kegagalan eksekusi LLM Service (async): {str(e)}")
+            fallback_applied = True
+            guardrail_status = f"fallback_triggered (provider_error: {str(e)})"
+            validation_result = GuardrailValidationResult(
+                is_valid=False,
+                violations=[f"Penyedia LLM mengalami error: {str(e)}"],
+            )
+
+        if validation_result and validation_result.is_valid and validation_result.parsed_output:
+            parsed = validation_result.parsed_output
+            summary_text = parsed.narrative
+            suggested_actions = self._format_structured_actions(parsed.actions, valid_item_refs)
+            if parsed.data_limitations_note:
+                suggested_actions.append(f"Catatan data: {parsed.data_limitations_note}")
+            execution_provider = resolved_provider
+        else:
+            fallback_applied = True
+            if guardrail_status == "passed":
+                guardrail_status = "fallback_triggered (guardrail_violation)"
+            summary_text = self._build_deterministic_narrative(
+                date_str, store_name, counts, empty_items, low_items, safe_items
+            )
+            suggested_actions = self._build_deterministic_actions(empty_items, low_items, safe_items)
+            execution_provider = "deterministic_fallback"
+
+        disclaimer_text = (
+            "PERINGATAN: Ringkasan ini dihasilkan oleh Fallback Deterministik menggunakan data sintetis/ilustratif "
+            "untuk prototipe ROKKUS, bukan data operasional nyata UMKM."
+            if fallback_applied
+            else "PERINGATAN: Ringkasan ini dihasilkan menggunakan data sintetis/ilustratif untuk prototipe ROKKUS, bukan data operasional nyata UMKM."
+        )
+        meta = DailySummaryMeta(
+            provider=execution_provider,
+            requested_provider=resolved_provider,
+            execution_provider=execution_provider,
+            is_synthetic=is_synthetic,
+            source=source,
+            disclaimer=disclaimer_text,
+            generated_at=datetime.now(timezone.utc).isoformat(),
+            fallback_applied=fallback_applied,
+            guardrail_status=guardrail_status,
+        )
+        data = DailySummaryData(
+            date=date_str,
+            store_name=store_name,
+            summary=summary_text,
+            status_counts=counts,
+            items=processed_items,
+            suggested_actions=suggested_actions,
+            meta=meta,
+        )
+        return DailyStockSummaryResponse(
+            status="success",
+            data=data,
+            ml_predictions=ml_predictions,
+            ml_forecasts=ml_forecasts,
+        )
+
     def _format_structured_actions(
         self,
         actions: List[StructuredActionItem],
@@ -422,9 +561,12 @@ class DailySummaryService:
                 usr_prompt = _json.dumps(request.model_dump(), ensure_ascii=False)
                 raw = await self.llm_service.generate_summary_json(sys_prompt, usr_prompt, {}, {})
                 parsed = _json.loads(raw)
-                if isinstance(parsed, dict) and isinstance(parsed.get("summary"), str) and parsed["summary"].strip():
-                    summary_text = parsed["summary"].strip()
+                candidate = parsed.get("summary", "").strip() if isinstance(parsed, dict) and isinstance(parsed.get("summary"), str) else ""
+                if candidate and self._validate_actual_summary_text(candidate):
+                    summary_text = candidate
                     provider = self.llm_service.provider_name
+                elif candidate:
+                    logger.warning("[ActualAnalysis] Output LLM melanggar guardrail aktual, menggunakan fallback deterministik.")
             except Exception as e:
                 logger.warning(f"[ActualAnalysis] LLM gagal, menggunakan fallback deterministik: {e}")
 
@@ -437,3 +579,24 @@ class DailySummaryService:
             source=source,
             provider=provider,
         )
+
+    @staticmethod
+    def _validate_actual_summary_text(text: str) -> bool:
+        """Memvalidasi narasi aktual agar bebas halusinasi stok akhir, klasifikasi, prediksi, dan klaim finansial."""
+        lower = text.lower()
+        # 1. Tolak klaim stok akhir numerik (kecuali menyatakan belum tersedia / null)
+        if re.search(r"stok\s+akhir[^.\n]{0,40}?\b\d+", lower):
+            if not re.search(r"(belum\s+tersedia|tidak\s+tersedia|null)", lower):
+                return False
+        # 2. Tolak klaim klasifikasi EMPTY/LOW/SAFE kecuali dalam pernyataan negatif ("tidak dilakukan", "tanpa")
+        if re.search(r"\b(EMPTY|LOW|SAFE)\b", text):
+            if not re.search(r"(tidak\s+dilakukan|tanpa\s+klasifikasi|bukan\s+klasifikasi)", lower):
+                return False
+        # 3. Tolak prediksi spekulatif & klaim finansial
+        for pat in SummaryOutputGuardrail.SPECULATIVE_TIMEFRAME_PATTERNS:
+            if pat.search(text):
+                return False
+        for pat in SummaryOutputGuardrail.ASSERTIVE_FINANCIAL_PATTERNS:
+            if pat.search(text):
+                return False
+        return True

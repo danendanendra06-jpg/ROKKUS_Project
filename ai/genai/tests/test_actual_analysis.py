@@ -116,3 +116,70 @@ def test_actual_endpoint_gemini_valid_and_timeout_fallback():
         assert "Stok fisik akhir belum tersedia (null)" in body_fb["summary"]
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.asyncio
+async def test_actual_guardrails_reject_hallucinations_and_allow_valid_facts():
+    adapter = DSDatasetAdapter()
+    req, _ = adapter.load_actual_analysis_json()
+
+    class HallucinatingLLM(BaseSummaryLLMService):
+        def __init__(self, text_out: str):
+            self._text_out = text_out
+
+        @property
+        def provider_name(self) -> str:
+            return "gemini-3.8-flash"
+
+        async def generate_summary_json(self, system_prompt, user_prompt, valid_item_refs, context):
+            return json.dumps({"summary": self._text_out})
+
+    # 1. Klaim stok akhir fiktif ditolak -> fallback
+    res_fiktif = await DailySummaryService(
+        llm_service=HallucinatingLLM("Stok akhir Roti sebesar 15 pcs.")
+    ).generate_actual_analysis_summary(req)
+    assert res_fiktif.provider == "deterministic_fallback"
+
+    # 2. Prediksi spekulatif ditolak -> fallback
+    res_spec = await DailySummaryService(
+        llm_service=HallucinatingLLM("Stok diperkirakan habis dalam 3 hari ke depan.")
+    ).generate_actual_analysis_summary(req)
+    assert res_spec.provider == "deterministic_fallback"
+
+    # 3. Pernyataan negatif + fakta Butter/Margarine 2 pcs diterima
+    res_ok = await DailySummaryService(
+        llm_service=HallucinatingLLM(
+            "Snapshot 2026-12-07: Butter/Margarine keluar 2 pcs; klasifikasi EMPTY/LOW/SAFE tidak dilakukan."
+        )
+    ).generate_actual_analysis_summary(req)
+    assert res_ok.provider == "gemini-3.8-flash"
+
+
+def test_http_500_does_not_leak_internal_details():
+    client = TestClient(app)
+    with patch.object(DSDatasetAdapter, "load_actual_analysis_json", side_effect=RuntimeError("SECRET_INTERNAL_PATH_XYZ")):
+        res = client.post("/api/v1/summary/actual")
+        assert res.status_code == 500
+        assert "SECRET_INTERNAL_PATH_XYZ" not in res.text
+
+
+@pytest.mark.asyncio
+async def test_concurrent_daily_summary_requests():
+    import asyncio
+    import httpx
+    from src.api.v1.endpoints.summary import get_ml_integrator
+    from src.adapters.ml_integration_adapter import MLGenAIIntegrator, MLServiceClient
+
+    app.dependency_overrides[get_summary_service] = lambda: DailySummaryService(llm_service=MockSummaryLLMService())
+    app.dependency_overrides[get_ml_integrator] = lambda: MLGenAIIntegrator(ml_client=MLServiceClient(mock_mode=True))
+    try:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            payload = {
+                "date": "2026-09-30",
+                "items": [{"id": "PR001", "name": "Lotus Biscoff", "current_stock": 12.0, "minimum_stock": 5.0, "unit": "porsi"}],
+            }
+            responses = await asyncio.gather(*[ac.post("/api/v1/summary/daily", json=payload) for _ in range(5)])
+            assert all(r.status_code == 200 for r in responses)
+    finally:
+        app.dependency_overrides.clear()

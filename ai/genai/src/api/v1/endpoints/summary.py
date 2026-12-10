@@ -93,7 +93,7 @@ async def generate_daily_stock_summary(
                 }
         predict_in, forecast_in, _ = ml_integrator.build_ml_inputs_from_ds(ds_rows, features_7d)
         ml_result = ml_integrator.run_hybrid_ml_analysis(predict_in, forecast_in, horizon_days=7)
-        return service.generate_summary(
+        return await service.agenerate_summary(
             request,
             ml_predictions=ml_result.get("ml_predictions") or None,
             ml_forecasts=ml_result.get("ml_forecasts") or None,
@@ -103,10 +103,11 @@ async def generate_daily_stock_summary(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Validasi data gagal: {str(e)}",
         )
-    except Exception as e:
+    except Exception:
+        logger.exception("Terjadi kesalahan internal saat memproses /summary/daily")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Terjadi kesalahan internal saat memproses ringkasan: {str(e)}",
+            detail="Terjadi kesalahan internal saat memproses ringkasan.",
         )
 
 
@@ -142,9 +143,10 @@ async def generate_actual_stock_summary(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Data snapshot analisis aktual tidak valid: {str(e)}",
         )
-    except Exception as e:
+    except Exception:
+        logger.exception("Terjadi kesalahan internal saat memproses /summary/actual")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Terjadi kesalahan internal saat memproses analisis aktual: {str(e)}",
+            detail="Terjadi kesalahan internal saat memproses analisis aktual.",
         )
 
