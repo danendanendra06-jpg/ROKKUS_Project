@@ -335,3 +335,105 @@ class TestStockStatusRuleBasedEndpoint:
         assert data["hasil"][1]["status"] == "menipis"
         assert data["hasil"][2]["status"] == "aman"
 
+
+
+# ---------------------------------------------------------------------------
+# Tests: POST /ml/forecast-stock
+# ---------------------------------------------------------------------------
+
+def _sample_forecast_item(id_barang="PR001", stok=30.0, batas_min=5.0):
+    return {
+        "id_barang": id_barang,
+        "nama_barang": "Roti Kukus Coklat",
+        "stok_saat_ini": stok,
+        "batas_minimum": batas_min,
+        "barang_masuk": 5.0,
+        "barang_keluar": 3.0,
+        "avg_keluar_7h": 3.0,
+        "total_masuk_7h": 35.0,
+        "total_keluar_7h": 21.0,
+        "kategori": "Roti Kukus",
+        "rasa": "coklat",
+    }
+
+
+def test_forecast_stock_single_sku_and_horizons():
+    for h in (1, 7, 14, 30):
+        resp = client.post(
+            "/ml/forecast-stock",
+            json={"horizon_days": h, "items": [_sample_forecast_item()]},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["total_items"] == 1
+        item = body["results"][0]
+        assert item["horizon_days"] == h
+        assert item["predicted_stock"] >= 0.0
+        assert item["predicted_status"] in {"aman", "menipis", "habis"}
+
+
+def test_forecast_stock_multi_sku_and_status_mapping():
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={
+            "horizon_days": 7,
+            "items": [
+                _sample_forecast_item("PR001", stok=100.0, batas_min=5.0),
+                _sample_forecast_item("PR002", stok=0.0, batas_min=5.0),
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    results = resp.json()["results"]
+    assert len(results) == 2
+    assert results[0]["predicted_status"] == "aman"
+    assert results[1]["predicted_stock"] >= 0.0
+    assert results[1]["predicted_status"] in {"menipis", "habis"}
+
+
+@pytest.mark.parametrize("bad_horizon", [0, 31])
+def test_forecast_stock_invalid_horizon(bad_horizon):
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={"horizon_days": bad_horizon, "items": [_sample_forecast_item()]},
+    )
+    assert resp.status_code in (400, 422)
+
+
+def test_forecast_stock_empty_items():
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={"horizon_days": 7, "items": []},
+    )
+    assert resp.status_code == 422
+
+
+def test_forecast_stock_model_unavailable(monkeypatch):
+    from src import forecast as forecast_mod
+
+    def _raise_missing():
+        raise FileNotFoundError("model missing")
+
+    monkeypatch.setattr(forecast_mod, "load_forecast_model", _raise_missing)
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={"horizon_days": 7, "items": [_sample_forecast_item()]},
+    )
+    assert resp.status_code == 503
+
+
+def test_forecast_stock_insufficient_item_history(monkeypatch):
+    from src import forecast as forecast_mod
+
+    def _raise_item_err(*args, **kwargs):
+        raise ValueError("insufficient history")
+
+    monkeypatch.setattr(forecast_mod, "predict_future_stock", _raise_item_err)
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={"horizon_days": 7, "items": [_sample_forecast_item()]},
+    )
+    assert resp.status_code == 200
+    item = resp.json()["results"][0]
+    assert item["model_version"] == "na"
+    assert "insufficient history" in item["notes"]

@@ -409,11 +409,14 @@ async def stock_status_endpoint(request: StockStatusRequest) -> StockStatusRespo
     },
 )
 async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
-    # Validate horizon (currently only 7‑day horizon is trained)
-    if request.horizon_days != 7:
+    # Validate horizon (1 to 30 days supported)
+    if not (1 <= request.horizon_days <= 30):
         raise HTTPException(
             status_code=400,
-            detail={"error": "unsupported_horizon", "pesan": "Only horizon_days=7 is supported"},
+            detail={
+                "error": "unsupported_horizon",
+                "pesan": "horizon_days harus berada di antara 1 sampai 30 hari",
+            },
         )
 
     # Load config
@@ -472,86 +475,7 @@ async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
         keterangan="Forecast berhasil"
     )
 
-# ---------------------------------------------------------------------------
 
-@router.post(
-    "/forecast-stock",
-    response_model=ForecastResponse,
-    summary="Forecast Stock Levels",
-    description=(
-        "Prediksi jumlah stok di masa mendatang untuk satu atau beberapa SKU. "
-        "Horizon dapat diatur hingga 30 hari. "
-        "Fitur yang digunakan tidak mengandung kebocoran data – semua dihitung hanya dari data historis yang tersedia."
-    ),
-    responses={
-        200: {"description": "Forecast berhasil"},
-        400: {"description": "Input tidak valid atau data historis tidak cukup"},
-        503: {"description": "Model forecasting belum tersedia"},
-        500: {"description": "Kesalahan internal server"},
-    },
-)
-async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
-    # Load config
-    import yaml
-    from src import forecast as forecast_mod
-    try:
-        with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
-            cfg = yaml.safe_load(f)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail={"error": "config_error", "pesan": str(e)})
-
-    # Load or train forecasting model
-    try:
-        model = forecast_mod.load_forecast_model()
-    except Exception as e:
-        raise HTTPException(status_code=503, detail={"error": "model_not_found", "pesan": str(e)})
-
-    results: List[ForecastResultItem] = []
-    for item in request.items:
-        try:
-            pred = forecast_mod.predict_future_stock(
-                item=item.model_dump(),
-                horizon=request.horizon_days,
-                model=model,
-                cfg=cfg,
-            )
-        except Exception as e:
-            # If we cannot compute because of insufficient history, return note but continue
-            results.append(ForecastResultItem(
-                id_barang=item.id_barang,
-                nama_barang=item.nama_barang,
-                horizon_days=request.horizon_days,
-                predicted_stock=0.0,
-                predicted_status="menipis",
-                batas_minimum=item.batas_minimum,
-                model_version="na",
-                notes=str(e),
-            ))
-            continue
-        results.append(ForecastResultItem(
-            id_barang=item.id_barang,
-            nama_barang=item.nama_barang,
-            horizon_days=request.horizon_days,
-            predicted_stock=pred["predicted_stock"],
-            predicted_status=pred["predicted_status"],
-            batas_minimum=item.batas_minimum,
-            model_version="forecast_v1",
-            notes=None,
-        ))
-    # Enforce supported horizons (only 7 days for now)
-    if request.horizon_days != 7:
-        raise HTTPException(
-            status_code=400,
-            detail={"error": "unsupported_horizon", "pesan": "Only horizon_days=7 is supported"},
-        )
-    return ForecastResponse(
-        total_items=len(results),
-        results=results,
-        status="ok",
-        model_ready=True,
-        versi_model="forecast_v1",
-        keterangan="Forecast berhasil"
-    )
 
 # ---------------------------------------------------------------------------
 # Standalone app (jalankan langsung: uvicorn src.api:app)
