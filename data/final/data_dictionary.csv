@@ -1,23 +1,23 @@
-﻿file,kolom,deskripsi
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,id_bahan_baku_rokkus,Kode unik bahan baku pada master ROKKUS.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,nama_bahan_baku,Nama bahan baku pada master ROKKUS.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,definisi_operasional,Penjelasan cakupan atau definisi bahan baku.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,satuan,Satuan pencatatan bahan baku.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,status_konfirmasi,Status konfirmasi informasi dari UMKM.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,catatan_referensi_publik,Catatan kecocokan atau keterbatasan referensi publik.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,brand_rokkus,Merek yang digunakan ROKKUS; kosong jika belum dikonfirmasi.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,stok_minimum_pcs,Nilai numerik stok minimum; dikosongkan jika belum dikonfirmasi sebagai angka baku.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,pola_pembelian,Pola pembelian bahan baku berdasarkan keterangan UMKM.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,target_stok_pembelian_bulanan,Pernyataan target/rentang pembelian bulanan sebagaimana disampaikan UMKM; belum tentu angka per bahan.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,cadangan_bulan_berikutnya,Keterangan buffer untuk perencanaan pembelian bulan berikutnya.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,dikonfirmasi_oleh,Nama narasumber yang memberikan konfirmasi.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,tanggal_konfirmasi,Tanggal konfirmasi informasi.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,sumber_konfirmasi,Asal atau metode konfirmasi informasi.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,stok_minimum_keterangan,Keterangan verbal mengenai stok minimum dan batas kepastian informasinya.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,cadangan_bulan_berikutnya_pcs,Jumlah buffer dalam pcs untuk perencanaan; bukan stok fisik.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,rentang_pembelian_bulanan_min_pcs,Batas bawah rentang pembelian yang disebutkan; cakupannya masih perlu interpretasi.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,rentang_pembelian_bulanan_max_pcs,Batas atas rentang pembelian yang disebutkan; cakupannya masih perlu interpretasi.
-01_MASTER_DAN_REFERENSI/01_master_5_bahan_baku_terkonfirmasi.csv,cakupan_rentang_pembelian,Catatan apakah rentang pembelian berlaku per bahan atau keseluruhan.
+file,kolom,deskripsi
+data/final/master_bahan_baku.csv,id_bahan_baku_rokkus,Kode unik bahan baku pada master ROKKUS.
+data/final/master_bahan_baku.csv,nama_bahan_baku,Nama bahan baku pada master ROKKUS.
+data/final/master_bahan_baku.csv,definisi_operasional,Penjelasan cakupan atau definisi bahan baku.
+data/final/master_bahan_baku.csv,satuan,Satuan pencatatan bahan baku.
+data/final/master_bahan_baku.csv,status_konfirmasi,Status konfirmasi informasi dari UMKM.
+data/final/master_bahan_baku.csv,catatan_referensi_publik,Catatan kecocokan atau keterbatasan referensi publik.
+data/final/master_bahan_baku.csv,brand_rokkus,Merek yang digunakan ROKKUS; kosong jika belum dikonfirmasi.
+data/final/master_bahan_baku.csv,stok_minimum_pcs,Nilai numerik stok minimum; dikosongkan jika belum dikonfirmasi sebagai angka baku.
+data/final/master_bahan_baku.csv,pola_pembelian,Pola pembelian bahan baku berdasarkan keterangan UMKM.
+data/final/master_bahan_baku.csv,target_stok_pembelian_bulanan,Pernyataan target/rentang pembelian bulanan sebagaimana disampaikan UMKM; belum tentu angka per bahan.
+data/final/master_bahan_baku.csv,cadangan_bulan_berikutnya,Keterangan buffer untuk perencanaan pembelian bulan berikutnya.
+data/final/master_bahan_baku.csv,dikonfirmasi_oleh,Nama narasumber yang memberikan konfirmasi.
+data/final/master_bahan_baku.csv,tanggal_konfirmasi,Tanggal konfirmasi informasi.
+data/final/master_bahan_baku.csv,sumber_konfirmasi,Asal atau metode konfirmasi informasi.
+data/final/master_bahan_baku.csv,stok_minimum_keterangan,Keterangan verbal mengenai stok minimum dan batas kepastian informasinya.
+data/final/master_bahan_baku.csv,cadangan_bulan_berikutnya_pcs,Jumlah buffer dalam pcs untuk perencanaan; bukan stok fisik.
+data/final/master_bahan_baku.csv,rentang_pembelian_bulanan_min_pcs,Batas bawah rentang pembelian yang disebutkan; cakupannya masih perlu interpretasi.
+data/final/master_bahan_baku.csv,rentang_pembelian_bulanan_max_pcs,Batas atas rentang pembelian yang disebutkan; cakupannya masih perlu interpretasi.
+data/final/master_bahan_baku.csv,cakupan_rentang_pembelian,Catatan apakah rentang pembelian berlaku per bahan atau keseluruhan.
 01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,id_referensi,Kolom `id_referensi` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
 01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,jenis_data,Kolom `jenis_data` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.
 01_MASTER_DAN_REFERENSI/02_master_346_dengan_scope_revisi.csv,nomor,Kolom `nomor` pada file ini; isi mengikuti data sumber dan konteks pencatatan ROKKUS.

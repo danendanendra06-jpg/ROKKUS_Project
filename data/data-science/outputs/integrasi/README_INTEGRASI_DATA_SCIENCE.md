@@ -1,4 +1,4 @@
-﻿# Dokumentasi Integrasi Data Science ROKKUS
+# Dokumentasi Integrasi Data Science ROKKUS
 
 ## 1. Tujuan
 
@@ -8,7 +8,7 @@ UMKM ROKKUS yang disiapkan untuk kebutuhan integrasi aplikasi.
 ## 2. File Output
 
 Nama file:
-- hasil_analisis_stok_bahan_baku_aktual.json
+- data/final/hasil_analisis_stok.json
 
 Format:
 - JSON

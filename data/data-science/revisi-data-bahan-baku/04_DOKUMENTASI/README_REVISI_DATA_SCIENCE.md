@@ -1,4 +1,4 @@
-﻿# Revisi Dataset Data Science ROKKUS — versi perbaikan audit
+# Revisi Dataset Data Science ROKKUS — versi perbaikan audit
 ## Sumber operasional
 Dikonfirmasi Arif Rizky pada 9 Desember 2026: lima bahan pasti adalah Roti, Selai, Bungkus roti, Butter/Margarine, Susu kental manis. Satuan per pcs. Belum ada aplikasi. Target pembelian bulanan sebesar 50-70 pcs berlaku untuk total gabungan lima bahan baku, bukan per bahan. Konfirmasi cakupan target dilakukan pada 9 Desember 2026. Barang keluar dicatat harian bersama laporan penjualan. Pembelian tambahan saat habis/mulai habis. Stok minimum disebut sekitar 15 pcs; disimpan sebagai keterangan indikatif (kolom angka dikosongkan) dan belum menjadi aturan otomatis. Rekap bulanan untuk rencana bulan berikutnya, dengan tambahan 2 pcs per barang. Takaran resep tidak tetap.
 ## Cakupan item

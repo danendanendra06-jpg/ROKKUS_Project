@@ -17,9 +17,9 @@ Implementasi endpoint API, perubahan database, dan pengambilan data oleh fronten
 |---|---|
 | Rekap stok bulanan aktual | `revisi-data-bahan-baku/07_ANALISIS_STOK_AKTUAL/rekap_stok_bulanan_aktual_2026-12.csv` |
 | Hasil validasi rekap | `revisi-data-bahan-baku/07_ANALISIS_STOK_AKTUAL/hasil_validasi_rekap_stok_aktual.csv` |
-| Analisis stok aktual | `revisi-data-bahan-baku/07_ANALISIS_STOK_AKTUAL/analisis_stok_bahan_baku_aktual.csv` |
+| Analisis stok aktual | `revisi-data-bahan-baku/07_ANALISIS_STOK_AKTUAL/data/final/analisis_stok_bahan_baku.csv` |
 | Temuan dan rekomendasi | `revisi-data-bahan-baku/07_ANALISIS_STOK_AKTUAL/temuan_dan_rekomendasi_stok.md` |
-| JSON integrasi | `outputs/integrasi/hasil_analisis_stok_bahan_baku_aktual.json` |
+| JSON integrasi | `outputs/integrasi/data/final/hasil_analisis_stok.json` |
 | README JSON | `outputs/integrasi/README_INTEGRASI_DATA_SCIENCE.md` |
 
 JSON adalah keluaran analisis/informasi, bukan sumber transaksi langsung. Keberadaan JSON belum berarti API atau dashboard telah menggunakannya.
@@ -75,7 +75,7 @@ Temuan utama:
 
 ## 6. Struktur keluaran JSON
 
-File utama: `outputs/integrasi/hasil_analisis_stok_bahan_baku_aktual.json`
+File utama: `outputs/integrasi/data/final/hasil_analisis_stok.json`
 
 JSON memuat metadata proyek/periode, keterangan basis data aktual, referensi sumber, lima bahan baku berdasarkan ID master, ringkasan rekap dan analisis, konteks operasional, temuan, rekomendasi, serta penanda kualitas data.
 

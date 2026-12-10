@@ -39,61 +39,50 @@ Bagian Data Science mendukung pengembangan aplikasi pengelolaan dan pemantauan s
 
 ## 4. Struktur Folder
 
-Struktur berikut mengikuti kondisi folder yang tersedia pada repository.
+Struktur folder pada repository mengikuti pemisahan antara output final bahan baku dan ruang kerja Data Science.
 
 ```text
-data-science/
- ├── data/
- │   ├── raw/                         # Dataset sumber untuk proses Data Preparation
- │   ├── dictionary/                  # Data dictionary dataset utama
- │   └── processed/                   # Dataset hasil pengolahan/final yang digunakan aplikasi
- ├── notebooks/
- │   ├── ROKKUS_Data_Preparation.ipynb
- │   └── ROKKUS_Data_Science.ipynb
- ├── outputs/
- │   ├── visualisasi/                 # 8 file visualisasi EDA
- │   ├── pengujian/                   # 2 file hasil pengujian dataset/fungsional
- │   ├── integrasi/                   # Dokumentasi dan hasil analisis untuk integrasi
- │   └── dashboard_summary_rokkus.csv
- ├── revisi-data-bahan-baku/          # File revisi, validasi, dan analisis bahan baku
- │   ├── 01_MASTER_DAN_REFERENSI/
- │   ├── 02_DATA_OPERASIONAL_AKTUAL/
- │   ├── 03_TEMPLATE_DAN_SIMULASI/
- │   ├── 04_DOKUMENTASI/
- │   ├── 05_SIMULASI_UJI/
- │   ├── 06_HASIL_SELEKSI/
- │   └── 07_ANALISIS_STOK_AKTUAL/
- ├── rokkus-dashboard/
- │   ├── .streamlit/
- │   ├── assets/
- │   ├── documentation/
- │   │   └── screenshots/
- │   ├── utils/
- │   ├── views/
- │   ├── app.py
- │   ├── README.md
- │   └── requirements.txt
- ├── requirements.txt
- └── README.md
+ROKKUS_Project/
+└── data/
+    ├── README.md
+    ├── final/
+    │   ├── master_bahan_baku.csv
+    │   ├── analisis_stok_bahan_baku.csv
+    │   ├── hasil_analisis_stok.json
+    │   └── data_dictionary.csv
+    └── data-science/
+        ├── data/
+        │   ├── raw/
+        │   ├── dictionary/
+        │   └── processed/
+        ├── notebooks/
+        ├── outputs/
+        │   ├── preprocessing/
+        │   ├── visualisasi/
+        │   ├── pengujian/
+        │   └── integrasi/
+        ├── revisi-data-bahan-baku/
+        └── rokkus-dashboard/
 ```
 
 ### Pengelompokan File
 
-- **Data sumber:** `data/raw/` menyimpan master produk, stok awal, dan transaksi stok yang digunakan pada proses Data Preparation.
-- **Data hasil pengolahan:** `data/processed/` menyimpan dataset produk jadi, bahan baku, stok, klasifikasi, dan ringkasan yang menjadi sumber data utama dashboard atau integrasi.
-- **Revisi dan validasi bahan baku:** `revisi-data-bahan-baku/` menyimpan master/referensi revisi, data operasional aktual yang tersedia, template, dokumentasi audit, hasil seleksi, serta analisis stok aktual. Folder ini dipisahkan dari dataset sintetis utama agar konteks data aktual dan data simulasi tidak tercampur.
-- **Arsip kandidat:** kandidat referensi yang tidak relevan tetap disimpan secara teridentifikasi pada `revisi-data-bahan-baku/01_MASTER_DAN_REFERENSI/04_arsip_kandidat_selai_tidak_relevan.csv`; file ini bukan dataset final.
-- **Output:** `outputs/visualisasi/`, `outputs/pengujian/`, dan `outputs/integrasi/` memisahkan hasil berdasarkan jenis pemakaiannya.
-- **Dashboard:** `rokkus-dashboard/` berisi aplikasi Streamlit, komponen tampilan, dokumentasi pengujian, dan fungsi pembacaan/pengolahan data. Dataset tidak disalin lagi ke folder dashboard; dashboard membaca sumber dari `data/raw/` dan `data/processed/`.
+- **Output final bahan baku:** `../final/` berisi master bahan baku terkonfirmasi, hasil analisis stok bahan baku, JSON hasil analisis, dan data dictionary untuk konsumsi/integrasi.
+- **Data sumber dan hasil olahan Data Science:** `data/` menyimpan dataset raw, data dictionary dataset sintetis, serta dataset processed yang digunakan notebook dan dashboard.
+- **Notebook:** `notebooks/` menyimpan notebook Data Preparation, Data Science, dan Data Wrangling/Preprocessing dalam satu lokasi.
+- **Output preprocessing:** `outputs/preprocessing/` menyimpan ringkasan status, analisis kategori, produk low/empty, hasil data quality, dan ringkasan preprocessing.
+- **Output analisis:** `outputs/visualisasi/`, `outputs/pengujian/`, dan `outputs/integrasi/` menyimpan hasil sesuai jenisnya.
+- **Revisi bahan baku:** `revisi-data-bahan-baku/` menyimpan sumber revisi, data operasional, template, audit, hasil seleksi, dan bahan kerja analisis. Empat file yang dipublikasikan sebagai output final tersedia pada `data/final/`.
+- **Dashboard:** `rokkus-dashboard/` berisi aplikasi Streamlit, komponen tampilan, dokumentasi pengujian, dan fungsi pembacaan data. Dashboard tetap membaca dataset kanonis dari `data/processed/` dan `data/raw/`.
 
-Tidak dibuat folder arsip umum baru karena pada struktur repository saat ini tidak ditemukan kumpulan file lama terpisah yang aman untuk dipindahkan tanpa pemeriksaan penggunaan. File revisi dan kandidat arsip yang memang teridentifikasi tetap dipertahankan pada folder revisi.
+Folder `data/data-preprocessing/` telah dihapus. Notebook dan output preprocessing dipindahkan ke dalam struktur `data/data-science/`, sedangkan dataset bersih yang identik dengan dataset stok final tidak disimpan sebagai salinan kedua.
 
 ## 5. Notebook
 
 Folder `notebooks/` berisi dua notebook dengan tujuan dan sumber data yang berbeda:
 
 - **`ROKKUS_Data_Preparation.ipynb`**: berfokus pada penyusunan dataset sintetis untuk simulasi stok produk jadi ROKKUS. Tahapannya meliputi pembuatan master produk, stok awal dan transaksi, pemeriksaan kualitas data, preprocessing dan perhitungan stok akhir, klasifikasi status stok berbasis aturan (Safe/Low/Empty), EDA, visualisasi, evaluasi, serta pengujian fungsional.
-- **`ROKKUS_Data_Science.ipynb`**: berisi dua kelompok analisis yang dipisahkan secara jelas. Pertama, eksplorasi dataset publik inventaris sebagai referensi untuk memahami konsep pergerakan stok dan reorder point. Kedua, pemeriksaan kualitas, EDA, visualisasi, dan pengujian dataset sintetis ROKKUS, termasuk dataset produk jadi dan bahan baku. Dataset publik hanya digunakan sebagai referensi pembelajaran; data dan hasil dari dataset publik tidak dianggap sebagai data operasional ROKKUS.
+- **`ROKKUS_Data_Wrangling_Preprocessing.ipynb`**: menjalankan wrangling/preprocessing dataset sintetis, menyimpan dataset stok ke `data/processed/dataset_stok_rokkus_final.csv`, dan menyimpan laporan antara ke `outputs/preprocessing/`.\n- **`ROKKUS_Data_Science.ipynb`**: berisi dua kelompok analisis yang dipisahkan secara jelas. Pertama, eksplorasi dataset publik inventaris sebagai referensi untuk memahami konsep pergerakan stok dan reorder point. Kedua, pemeriksaan kualitas, EDA, visualisasi, dan pengujian dataset sintetis ROKKUS, termasuk dataset produk jadi dan bahan baku. Dataset publik hanya digunakan sebagai referensi pembelajaran; data dan hasil dari dataset publik tidak dianggap sebagai data operasional ROKKUS.
 
 Dengan demikian, notebook Data Preparation mendokumentasikan proses pembentukan dan pengolahan data simulasi, sedangkan notebook Data Science mendokumentasikan analisis dataset referensi publik dan analisis lanjutan terhadap dataset sintetis ROKKUS.
 
