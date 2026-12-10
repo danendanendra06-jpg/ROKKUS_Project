@@ -4,9 +4,11 @@ import logging
 import os
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from ....adapters.ds_dataset_adapter import DSDatasetAdapter
 from ....adapters.ml_integration_adapter import MLGenAIIntegrator, MLServiceClient
 from ....core.config import settings
 from ....schemas.summary import (
+    ActualStockAnalysisResponse,
     DailyStockSummaryRequest,
     DailyStockSummaryResponse,
 )
@@ -105,5 +107,44 @@ async def generate_daily_stock_summary(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Terjadi kesalahan internal saat memproses ringkasan: {str(e)}",
+        )
+
+
+@router.post(
+    "/actual",
+    response_model=ActualStockAnalysisResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Menghasilkan ringkasan analisis stok bahan baku aktual (snapshot DS)",
+    description=(
+        "Membaca snapshot data/final/hasil_analisis_stok.json secara read-only. "
+        "Mempertahankan nilai null tanpa klasifikasi EMPTY/LOW/SAFE atau prediksi ML "
+        "apabila data historis tidak cukup."
+    ),
+)
+async def generate_actual_stock_summary(
+    service: DailySummaryService = Depends(get_summary_service),
+) -> ActualStockAnalysisResponse:
+    """Endpoint untuk menghasilkan ringkasan faktual dari snapshot analisis stok aktual DS."""
+    try:
+        adapter = DSDatasetAdapter()
+        actual_req, actual_meta = adapter.load_actual_analysis_json()
+        return await service.generate_actual_analysis_summary(
+            actual_req,
+            source=actual_meta.get("source", "ds_final_actual_dec2026"),
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"File snapshot analisis aktual tidak ditemukan: {str(e)}",
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Data snapshot analisis aktual tidak valid: {str(e)}",
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Terjadi kesalahan internal saat memproses analisis aktual: {str(e)}",
         )
 

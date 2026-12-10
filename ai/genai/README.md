@@ -375,3 +375,11 @@ Arsitektur GenAI ROKKUS telah dilengkapi dengan engine fallback deterministik ya
 ## Pengujian Out-of-Scope Chatbot (10 Pertanyaan)
 
 Chatbot WhatsApp (`WhatsAppAssistantService`) diuji menggunakan 10 pertanyaan di luar konteks UMKM ROKKUS pada `tests/test_rag_whatsapp_integration.py::test_out_of_scope_10_questions` (politik, pemrograman, cuaca, matematika, resep non-roti, olahraga, puisi, troubleshooting laptop, geografi, fisika). Seluruh 10 pertanyaan terklasifikasi sebagai `OUT_OF_SCOPE` dan ditolak dengan sopan dalam bahasa Indonesia.
+
+
+## Endpoint Analisis Stok Aktual (`POST /api/v1/summary/actual`)
+
+- **Sumber Data:** Membaca snapshot lokal `data/final/hasil_analisis_stok.json` secara *read-only* (**bukan** stok real-time dari database).
+- **Perbedaan dengan `/api/v1/summary/daily`:**
+  - `/api/v1/summary/daily` menerima payload stok harian (sintetis/operasional lengkap) dan menjalankan klasifikasi `EMPTY`/`LOW`/`SAFE` + integrasi ML (`ml_predictions` & `ml_forecasts`).
+  - `/api/v1/summary/actual` khusus untuk snapshot data aktual bahan baku (`basis_data: "aktual"`, `is_synthetic: false`, `source: "ds_final_actual_dec2026"`), mempertahankan nilai `null` tanpa mengubahnya menjadi `0`, dan melewati prediksi ML ketika `status_prediksi == "TIDAK_DILAKUKAN_DATA_HISTORIS_TIDAK_CUKUP"`.
