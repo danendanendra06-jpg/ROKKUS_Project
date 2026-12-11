@@ -101,7 +101,7 @@ async function notifyStockTransition(
       const res = await httpClient.post(
         url,
         { chat_id: chatId, text, parse_mode: 'Markdown' },
-        { headers: { 'Content-Type': 'application/json' }, timeout: 5000 }
+        { headers: { 'Content-Type': 'application/json' }, timeout: 15000 }
       );
       results.push({ chat_id: chatId, ok: true, status: res.status, data: res.data });
     } catch (err) {
