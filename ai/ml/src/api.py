@@ -304,11 +304,11 @@ async def predict_status_endpoint(request: PredictRequest) -> PredictResponse:
             status_code=503,
             detail={"error": "model_not_found", "pesan": str(e)},
         )
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error saat predict_status")
         raise HTTPException(
             status_code=500,
-            detail={"error": "internal_error", "pesan": str(e)},
+            detail={"error": "internal_error", "pesan": "Internal server error"},
         )
 
     prediksi = [
@@ -374,11 +374,11 @@ async def stock_status_endpoint(request: StockStatusRequest) -> StockStatusRespo
                 status_code=400,
                 detail={"error": "invalid_input", "pesan": str(e)},
             )
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error saat classify_stock_status")
             raise HTTPException(
                 status_code=500,
-                detail={"error": "internal_error", "pesan": str(e)},
+                detail={"error": "internal_error", "pesan": "Internal server error"},
             )
 
     return StockStatusResponse(
@@ -397,33 +397,30 @@ async def stock_status_endpoint(request: StockStatusRequest) -> StockStatusRespo
     response_model=ForecastResponse,
     summary="Forecast Stock Levels",
     description=(
-        "Prediksi jumlah stok di masa mendatang untuk satu atau beberapa SKU. "
-        "Horizon dapat diatur hingga 30 hari, namun saat ini hanya horizon_days=7 didukung. "
-        "Fitur yang digunakan tidak mengandung kebocoran data – semua dihitung hanya dari data historis yang tersedia."
+        "Prediksi jumlah stok di masa mendatang untuk satu atau beberapa SKU (horizon 1-30 hari). "
+        "Evaluasi langsung model hanya dilakukan untuk kebutuhan hari berikutnya (t+1) pada 30 hari data transaksi; "
+        "horizon 7/14/30 hari adalah PROYEKSI (kebutuhan harian dianggap tetap, tanpa stok masuk di masa depan) "
+        "dan harus diperlakukan sebagai estimasi, bukan hasil tervalidasi. "
+        "Jika prediksi gagal, API mengembalikan error HTTP (422/503/500), bukan nilai default."
     ),
     responses={
         200: {"description": "Forecast berhasil"},
-        400: {"description": "Input tidak valid atau horizon tidak didukung"},
+        400: {"description": "Horizon di luar rentang 1-30 hari"},
+        422: {"description": "Input tidak valid"},
         503: {"description": "Model forecasting belum tersedia"},
         500: {"description": "Kesalahan internal server"},
     },
 )
 async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
-    # Validate horizon (currently only 7‑day horizon is trained)
-    if request.horizon_days != 7:
-        raise HTTPException(
-            status_code=400,
-            detail={"error": "unsupported_horizon", "pesan": "Only horizon_days=7 is supported"},
-        )
-
     # Load config
     import yaml
     from src import forecast as forecast_mod
     try:
         with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
             cfg = yaml.safe_load(f)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail={"error": "config_error", "pesan": str(e)})
+    except Exception:
+        logger.exception("Unexpected error saat memuat config forecast_stock")
+        raise HTTPException(status_code=500, detail={"error": "config_error", "pesan": "Internal server error"})
 
     # Load or train forecasting model
     try:
@@ -440,19 +437,31 @@ async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
                 model=model,
                 cfg=cfg,
             )
-        except Exception as e:
-            # Insufficient history or other error – return a note but keep processing
-            results.append(ForecastResultItem(
-                id_barang=item.id_barang,
-                nama_barang=item.nama_barang,
-                horizon_days=request.horizon_days,
-                predicted_stock=0.0,
-                predicted_status="menipis",
-                batas_minimum=item.batas_minimum,
-                model_version="na",
-                notes=str(e),
-            ))
-            continue
+        except (ValueError, KeyError, TypeError) as e:
+            # Input item tidak dapat diproses -> 422, bukan hasil palsu.
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "error": "invalid_forecast_input",
+                    "id_barang": item.id_barang,
+                    "pesan": str(e),
+                },
+            )
+        except FileNotFoundError as e:
+            raise HTTPException(
+                status_code=503,
+                detail={"error": "model_not_found", "pesan": str(e)},
+            )
+        except Exception:
+            logger.exception("Unexpected error saat forecast_stock (id_barang=%s)", item.id_barang)
+            raise HTTPException(
+                status_code=500,
+                detail={
+                    "error": "forecast_failed",
+                    "id_barang": item.id_barang,
+                    "pesan": "Internal server error",
+                },
+            )
         results.append(ForecastResultItem(
             id_barang=item.id_barang,
             nama_barang=item.nama_barang,
@@ -472,86 +481,7 @@ async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
         keterangan="Forecast berhasil"
     )
 
-# ---------------------------------------------------------------------------
 
-@router.post(
-    "/forecast-stock",
-    response_model=ForecastResponse,
-    summary="Forecast Stock Levels",
-    description=(
-        "Prediksi jumlah stok di masa mendatang untuk satu atau beberapa SKU. "
-        "Horizon dapat diatur hingga 30 hari. "
-        "Fitur yang digunakan tidak mengandung kebocoran data – semua dihitung hanya dari data historis yang tersedia."
-    ),
-    responses={
-        200: {"description": "Forecast berhasil"},
-        400: {"description": "Input tidak valid atau data historis tidak cukup"},
-        503: {"description": "Model forecasting belum tersedia"},
-        500: {"description": "Kesalahan internal server"},
-    },
-)
-async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
-    # Load config
-    import yaml
-    from src import forecast as forecast_mod
-    try:
-        with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
-            cfg = yaml.safe_load(f)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail={"error": "config_error", "pesan": str(e)})
-
-    # Load or train forecasting model
-    try:
-        model = forecast_mod.load_forecast_model()
-    except Exception as e:
-        raise HTTPException(status_code=503, detail={"error": "model_not_found", "pesan": str(e)})
-
-    results: List[ForecastResultItem] = []
-    for item in request.items:
-        try:
-            pred = forecast_mod.predict_future_stock(
-                item=item.model_dump(),
-                horizon=request.horizon_days,
-                model=model,
-                cfg=cfg,
-            )
-        except Exception as e:
-            # If we cannot compute because of insufficient history, return note but continue
-            results.append(ForecastResultItem(
-                id_barang=item.id_barang,
-                nama_barang=item.nama_barang,
-                horizon_days=request.horizon_days,
-                predicted_stock=0.0,
-                predicted_status="menipis",
-                batas_minimum=item.batas_minimum,
-                model_version="na",
-                notes=str(e),
-            ))
-            continue
-        results.append(ForecastResultItem(
-            id_barang=item.id_barang,
-            nama_barang=item.nama_barang,
-            horizon_days=request.horizon_days,
-            predicted_stock=pred["predicted_stock"],
-            predicted_status=pred["predicted_status"],
-            batas_minimum=item.batas_minimum,
-            model_version="forecast_v1",
-            notes=None,
-        ))
-    # Enforce supported horizons (only 7 days for now)
-    if request.horizon_days != 7:
-        raise HTTPException(
-            status_code=400,
-            detail={"error": "unsupported_horizon", "pesan": "Only horizon_days=7 is supported"},
-        )
-    return ForecastResponse(
-        total_items=len(results),
-        results=results,
-        status="ok",
-        model_ready=True,
-        versi_model="forecast_v1",
-        keterangan="Forecast berhasil"
-    )
 
 # ---------------------------------------------------------------------------
 # Standalone app (jalankan langsung: uvicorn src.api:app)
@@ -574,6 +504,10 @@ app.include_router(router)
 @app.exception_handler(422)
 async def validation_exception_handler(request: Request, exc) -> JSONResponse:
     """Override 422 untuk pesan error yang lebih deskriptif."""
+    # HTTPException(422) yang dibuat endpoint membawa detail terstruktur
+    # (mis. id_barang item penyebab); pertahankan agar klien dapat memakainya.
+    if isinstance(getattr(exc, "detail", None), dict):
+        return JSONResponse(status_code=422, content={"detail": exc.detail})
     return JSONResponse(
         status_code=422,
         content={
