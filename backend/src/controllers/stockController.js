@@ -1,6 +1,6 @@
 const pool = require('../config/db');
 const { invalidateAiCache } = require('./dashboardController');
-const { notifyStockTransition } = require('../services/whatsappAlertService');
+const { notifyStockTransition } = require('../services/telegramAlertService');
 
 const STATUS_SQL = `
   CASE 
