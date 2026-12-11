@@ -68,20 +68,6 @@ const getStockById = async (req, res) => {
         message: 'Barang tidak ditemukan',
       });
     }
-    invalidateAiCache();
-
-    if (prevRow) {
-      const updated = result.rows[0];
-      notifyStockTransition({
-        itemId: updated.id,
-        namaBarang: updated.nama_barang,
-        satuan: updated.satuan,
-        prevStok: prevRow.stok_terkini,
-        newStok: updated.stok_terkini,
-        batasMinimum: updated.batas_minimum,
-      }).catch((err) => console.warn('[WhatsAppAlert] Gagal mengirim notifikasi update stok:', err.message));
-    }
-
     return res.status(200).json({
       status: 'success',
       data: result.rows[0],
@@ -100,9 +86,6 @@ const createStock = async (req, res) => {
   const { nama_barang, kategori, satuan, stok_awal, batas_minimum, penanda, status_manual } = req.body;
 
   try {
-    const beforeRes = await pool.query('SELECT stok_terkini, batas_minimum FROM items WHERE id = $1', [id]);
-    const prevRow = beforeRes.rows[0] || null;
-
     const query = `
       INSERT INTO items (nama_barang, kategori, satuan, stok_awal, stok_terkini, batas_minimum, penanda, status_manual)
       VALUES ($1, $2, $3, $4, $4, $5, $6, $7)
@@ -119,18 +102,6 @@ const createStock = async (req, res) => {
       status_manual || 'Aman',
     ]);
     invalidateAiCache();
-
-    if (prevRow) {
-      const updated = result.rows[0];
-      notifyStockTransition({
-        itemId: updated.id,
-        namaBarang: updated.nama_barang,
-        satuan: updated.satuan,
-        prevStok: prevRow.stok_terkini,
-        newStok: updated.stok_terkini,
-        batasMinimum: updated.batas_minimum,
-      }).catch((err) => console.warn('[WhatsAppAlert] Gagal mengirim notifikasi update stok:', err.message));
-    }
 
     return res.status(201).json({
       status: 'success',
@@ -200,7 +171,7 @@ const updateStock = async (req, res) => {
         prevStok: prevRow.stok_terkini,
         newStok: updated.stok_terkini,
         batasMinimum: updated.batas_minimum,
-      }).catch((err) => console.warn('[WhatsAppAlert] Gagal mengirim notifikasi update stok:', err.message));
+      }).catch((err) => console.warn('[TelegramAlert] Gagal mengirim notifikasi update stok:', err.message));
     }
 
     return res.status(200).json({
@@ -234,18 +205,6 @@ const deleteStock = async (req, res) => {
       });
     }
     invalidateAiCache();
-
-    if (prevRow) {
-      const updated = result.rows[0];
-      notifyStockTransition({
-        itemId: updated.id,
-        namaBarang: updated.nama_barang,
-        satuan: updated.satuan,
-        prevStok: prevRow.stok_terkini,
-        newStok: updated.stok_terkini,
-        batasMinimum: updated.batas_minimum,
-      }).catch((err) => console.warn('[WhatsAppAlert] Gagal mengirim notifikasi update stok:', err.message));
-    }
 
     return res.status(200).json({
       status: 'success',

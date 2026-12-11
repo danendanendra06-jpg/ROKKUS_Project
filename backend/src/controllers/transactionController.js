@@ -181,7 +181,7 @@ const createTransaction = async (req, res) => {
       prevStok: stokSebelum,
       newStok: stokSesudah,
       batasMinimum: item.batas_minimum,
-    }).catch((err) => console.warn('[WhatsAppAlert] Gagal mengirim notifikasi transaksi:', err.message));
+    }).catch((err) => console.warn('[TelegramAlert] Gagal mengirim notifikasi transaksi:', err.message));
 
     return res.status(201).json({
       status: 'success',
