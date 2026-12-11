@@ -304,11 +304,11 @@ async def predict_status_endpoint(request: PredictRequest) -> PredictResponse:
             status_code=503,
             detail={"error": "model_not_found", "pesan": str(e)},
         )
-    except Exception as e:
+    except Exception:
         logger.exception("Unexpected error saat predict_status")
         raise HTTPException(
             status_code=500,
-            detail={"error": "internal_error", "pesan": str(e)},
+            detail={"error": "internal_error", "pesan": "Internal server error"},
         )
 
     prediksi = [
@@ -374,11 +374,11 @@ async def stock_status_endpoint(request: StockStatusRequest) -> StockStatusRespo
                 status_code=400,
                 detail={"error": "invalid_input", "pesan": str(e)},
             )
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error saat classify_stock_status")
             raise HTTPException(
                 status_code=500,
-                detail={"error": "internal_error", "pesan": str(e)},
+                detail={"error": "internal_error", "pesan": "Internal server error"},
             )
 
     return StockStatusResponse(
@@ -418,8 +418,9 @@ async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
     try:
         with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
             cfg = yaml.safe_load(f)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail={"error": "config_error", "pesan": str(e)})
+    except Exception:
+        logger.exception("Unexpected error saat memuat config forecast_stock")
+        raise HTTPException(status_code=500, detail={"error": "config_error", "pesan": "Internal server error"})
 
     # Load or train forecasting model
     try:
@@ -451,14 +452,14 @@ async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
                 status_code=503,
                 detail={"error": "model_not_found", "pesan": str(e)},
             )
-        except Exception as e:
+        except Exception:
             logger.exception("Unexpected error saat forecast_stock (id_barang=%s)", item.id_barang)
             raise HTTPException(
                 status_code=500,
                 detail={
                     "error": "forecast_failed",
                     "id_barang": item.id_barang,
-                    "pesan": str(e),
+                    "pesan": "Internal server error",
                 },
             )
         results.append(ForecastResultItem(

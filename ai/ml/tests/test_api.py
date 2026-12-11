@@ -530,3 +530,61 @@ def test_forecast_stock_invalid_input_returns_422():
         json={"horizon_days": 7, "items": [bad]},
     )
     assert resp.status_code == 422
+
+
+def test_forecast_stock_500_does_not_leak_exception_and_logs(monkeypatch, caplog):
+    import logging
+    from src import forecast as forecast_mod
+
+    monkeypatch.setattr(forecast_mod, "load_forecast_model", lambda: object())
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("SENSITIVE_INTERNAL_TRACE_123")
+
+    monkeypatch.setattr(forecast_mod, "predict_future_stock", _boom)
+    with caplog.at_level(logging.ERROR):
+        resp = client.post(
+            "/ml/forecast-stock",
+            json={"horizon_days": 7, "items": [_sample_forecast_item()]},
+        )
+    assert resp.status_code == 500
+    body_text = json.dumps(resp.json())
+    assert "SENSITIVE_INTERNAL_TRACE_123" not in body_text
+    assert resp.json()["detail"]["pesan"] == "Internal server error"
+    assert "SENSITIVE_INTERNAL_TRACE_123" in caplog.text
+
+
+def test_predict_status_500_does_not_leak_exception_and_logs(monkeypatch, caplog):
+    import logging
+    import predict as predict_mod
+    from src import predict as src_predict_mod
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("SENSITIVE_PREDICT_SECRET_456")
+
+    monkeypatch.setattr(predict_mod, "predict_status", _boom)
+    monkeypatch.setattr(src_predict_mod, "predict_status", _boom)
+    payload = {
+        "items": [
+            {
+                "stok_saat_ini": 5.0,
+                "batas_minimum": 15.0,
+                "barang_masuk": 20.0,
+                "barang_keluar": 30.0,
+                "avg_keluar_7h": 28.0,
+                "days_of_cover": 0.18,
+                "rasio_stok": 0.33,
+                "total_masuk_7h": 140.0,
+                "total_keluar_7h": 196.0,
+                "kategori": "roti_kukus",
+                "rasa": "coklat",
+            }
+        ]
+    }
+    with caplog.at_level(logging.ERROR):
+        resp = client.post("/ml/predict-status", json=payload)
+    assert resp.status_code == 500
+    body_text = json.dumps(resp.json())
+    assert "SENSITIVE_PREDICT_SECRET_456" not in body_text
+    assert resp.json()["detail"]["pesan"] == "Internal server error"
+    assert "SENSITIVE_PREDICT_SECRET_456" in caplog.text
