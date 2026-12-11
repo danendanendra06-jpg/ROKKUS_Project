@@ -299,10 +299,11 @@ async def predict_status_endpoint(request: PredictRequest) -> PredictResponse:
                 "pesan": str(e),
             },
         )
-    except FileNotFoundError as e:
+    except FileNotFoundError:
+        logger.exception("Model file tidak ditemukan saat predict_status")
         raise HTTPException(
             status_code=503,
-            detail={"error": "model_not_found", "pesan": str(e)},
+            detail={"error": "model_not_found", "pesan": "Model belum tersedia."},
         )
     except Exception:
         logger.exception("Unexpected error saat predict_status")
@@ -425,8 +426,9 @@ async def forecast_stock_endpoint(request: ForecastRequest) -> ForecastResponse:
     # Load or train forecasting model
     try:
         model = forecast_mod.load_forecast_model()
-    except Exception as e:
-        raise HTTPException(status_code=503, detail={"error": "model_not_found", "pesan": str(e)})
+    except Exception:
+        logger.exception("Gagal memuat model forecasting")
+        raise HTTPException(status_code=503, detail={"error": "model_not_found", "pesan": "Model belum tersedia."})
 
     results: List[ForecastResultItem] = []
     for item in request.items:

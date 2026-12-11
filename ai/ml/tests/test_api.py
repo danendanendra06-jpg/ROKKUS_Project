@@ -588,3 +588,19 @@ def test_predict_status_500_does_not_leak_exception_and_logs(monkeypatch, caplog
     assert "SENSITIVE_PREDICT_SECRET_456" not in body_text
     assert resp.json()["detail"]["pesan"] == "Internal server error"
     assert "SENSITIVE_PREDICT_SECRET_456" in caplog.text
+
+
+def test_http_503_does_not_leak_exception_details(monkeypatch, valid_item):
+    import src.forecast as forecast_mod
+
+    def raise_secret():
+        raise FileNotFoundError("SECRET_INTERNAL_PATH_503")
+
+    monkeypatch.setattr(forecast_mod, "load_forecast_model", raise_secret)
+    resp = client.post(
+        "/ml/forecast-stock",
+        json={"items": [{**valid_item, "id_barang": "PR001", "nama_barang": "Test"}], "horizon_days": 7},
+    )
+    assert resp.status_code == 503
+    assert "SECRET_INTERNAL_PATH_503" not in resp.text
+    assert resp.json()["detail"]["pesan"] == "Model belum tersedia."
