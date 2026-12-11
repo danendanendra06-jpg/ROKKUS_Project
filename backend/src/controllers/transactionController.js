@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { invalidateAiCache } = require('./dashboardController');
+const { notifyStockTransition } = require('../services/whatsappAlertService');
 
 const normalizeUnit = (unit) => {
   const u = String(unit || '').trim().toLowerCase();
@@ -172,6 +173,15 @@ const createTransaction = async (req, res) => {
 
     await client.query('COMMIT');
     invalidateAiCache();
+
+    notifyStockTransition({
+      itemId: item.id,
+      namaBarang: item.nama_barang,
+      satuan: item.satuan,
+      prevStok: stokSebelum,
+      newStok: stokSesudah,
+      batasMinimum: item.batas_minimum,
+    }).catch((err) => console.warn('[WhatsAppAlert] Gagal mengirim notifikasi transaksi:', err.message));
 
     return res.status(201).json({
       status: 'success',
