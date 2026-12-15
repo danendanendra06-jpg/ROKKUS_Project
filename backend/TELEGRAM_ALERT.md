@@ -28,3 +28,12 @@
   - Stok `20 → 10 pcs`: tidak ada notifikasi duplikat.
   - Stok `10 → 0 pcs`: notifikasi `HABIS` diterima.
   *(Catatan: Pengujian E2E dilakukan pada stok utama Roti Hijau Pandan; kategori topping dan bahan baku lain belum diuji E2E).*
+
+
+---
+
+## Pembaruan: Multi-Item Stock Alert
+
+- **Mekanisme:** Saat `shouldNotifyTransition()` bernilai `true` (`AMAN → MENIPIS`, `AMAN → HABIS`, `MENIPIS → HABIS`), service mengambil snapshot seluruh stok aktual dari tabel `items` PostgreSQL, mengelompokkan seluruh item `MENIPIS` dan `HABIS` dalam satu pesan Telegram (barang `AMAN` tidak ditampilkan), serta membagi pesan aman (`splitMessageChunks`) jika melebihi 4000 karakter.
+- **Fallback DB:** Jika query snapshot gagal, pesan tetap dikirim untuk item pemicu dengan catatan daftar stok lengkap tidak tersedia.
+- **Pengujian:** Backend regression tests **17 passed, 0 failed**; End-to-end testing 5 skenario (3 notifikasi Telegram Bot API `HTTP 200`, pencegahan duplikasi `MENIPIS → MENIPIS` dan `HABIS → AMAN` berhasil).
