@@ -37,6 +37,78 @@ function resolveRecipients(nextStatus, env = process.env) {
   return parseChatIds(env.TELEGRAM_CHAT_ID);
 }
 
+function escapeMarkdown(text) {
+  return String(text || '').replace(/([_*`\[])/g, '\\$1');
+}
+
+function splitMessageChunks(message, maxLen = 4000) {
+  if (!message || message.length <= maxLen) return message ? [message] : [];
+  const chunks = [];
+  let remaining = message;
+  while (remaining.length > maxLen) {
+    let splitIdx = remaining.lastIndexOf('\n\n', maxLen);
+    if (splitIdx <= 0) splitIdx = remaining.lastIndexOf('\n', maxLen);
+    if (splitIdx <= 0) splitIdx = maxLen;
+    chunks.push(remaining.slice(0, splitIdx).trimEnd());
+    remaining = remaining.slice(splitIdx).trimStart();
+  }
+  if (remaining.length > 0) chunks.push(remaining);
+  return chunks;
+}
+
+function formatMultiItemAlertMessage(items = [], { snapshotUnavailable = false } = {}) {
+  const menipis = [];
+  const habis = [];
+
+  for (const item of items) {
+    const stok = Number(item.stok_terkini ?? item.newStok ?? 0);
+    const min = Number(item.batas_minimum ?? item.batasMinimum ?? 0);
+    const status = evaluateStockStatus(stok, min);
+    const entry = {
+      nama: escapeMarkdown(item.nama_barang || item.namaBarang || 'Barang'),
+      stok,
+      min,
+      satuan: escapeMarkdown(item.satuan || 'pcs'),
+    };
+    if (status === 'HABIS') {
+      habis.push(entry);
+    } else if (status === 'MENIPIS') {
+      menipis.push(entry);
+    }
+  }
+
+  if (menipis.length === 0 && habis.length === 0) {
+    return '';
+  }
+
+  const parts = ['📋 Peringatan Stok — ROKKUS'];
+
+  if (menipis.length > 0) {
+    parts.push(`\n⚠️ STOK MENIPIS (${menipis.length} barang)`);
+    menipis.forEach((it, idx) => {
+      parts.push(
+        `\n${idx + 1}. ${it.nama}\n• Stok saat ini: ${it.stok} ${it.satuan}\n• Batas minimum: ${it.min} ${it.satuan}`
+      );
+    });
+  }
+
+  if (habis.length > 0) {
+    parts.push(`\n🚨 STOK HABIS (${habis.length} barang)`);
+    habis.forEach((it, idx) => {
+      parts.push(
+        `\n${idx + 1}. ${it.nama}\n• Stok saat ini: ${it.stok} ${it.satuan}\n• Batas minimum: ${it.min} ${it.satuan}`
+      );
+    });
+  }
+
+  parts.push(`\nTotal barang perlu diperhatikan: ${menipis.length + habis.length}`);
+  if (snapshotUnavailable) {
+    parts.push('Catatan: Daftar stok lengkap tidak tersedia; menampilkan item pemicu.');
+  }
+
+  return parts.join('\n');
+}
+
 function formatAlertMessage({ namaBarang, stokTerkini, batasMinimum, satuan, statusBaru }) {
   const unit = satuan || 'pcs';
   const icon = statusBaru === 'HABIS' ? '🚨' : '⚠️';
@@ -54,8 +126,8 @@ function sanitizeError(err, token) {
 }
 
 async function notifyStockTransition(
-  { itemId, namaBarang, satuan = 'pcs', prevStok, newStok, batasMinimum },
-  { env = process.env, httpClient = axios } = {}
+  { itemId, namaBarang, satuan = 'pcs', prevStok, newStok, batasMinimum, itemsSnapshot = null },
+  { env = process.env, httpClient = axios, dbPool = null } = {}
 ) {
   const enabled = String(env.TELEGRAM_ENABLED || 'false').toLowerCase() === 'true';
   const dryRun = String(env.TELEGRAM_DRY_RUN || 'true').toLowerCase() === 'true';
@@ -72,13 +144,31 @@ async function notifyStockTransition(
     return { sent: false, reason: 'no_recipients', prevStatus, nextStatus, results: [] };
   }
 
-  const text = formatAlertMessage({
-    namaBarang,
-    stokTerkini: newStok,
-    batasMinimum,
-    satuan,
-    statusBaru: nextStatus,
-  });
+  let snapshot = Array.isArray(itemsSnapshot) ? itemsSnapshot : null;
+  let snapshotUnavailable = false;
+  if (!snapshot) {
+    try {
+      const activePool = dbPool || require('../config/db');
+      const res = await activePool.query(
+        'SELECT id, nama_barang, satuan, stok_terkini, batas_minimum FROM items ORDER BY id ASC'
+      );
+      snapshot = res && Array.isArray(res.rows) ? res.rows : null;
+    } catch (_dbErr) {
+      snapshot = null;
+      snapshotUnavailable = true;
+    }
+  }
+
+  if (!snapshot || snapshot.length === 0) {
+    snapshot = [{ nama_barang: namaBarang, satuan, stok_terkini: newStok, batas_minimum: batasMinimum }];
+    if (!Array.isArray(itemsSnapshot)) snapshotUnavailable = true;
+  }
+
+  const text = formatMultiItemAlertMessage(snapshot, { snapshotUnavailable });
+  if (!text) {
+    return { sent: false, reason: 'no_low_or_empty_items', prevStatus, nextStatus, results: [] };
+  }
+  const chunks = splitMessageChunks(text, 4000);
 
   if (!enabled || dryRun) {
     const simulated = recipients.map((chatId) => ({
@@ -124,5 +214,8 @@ module.exports = {
   shouldNotifyTransition,
   resolveRecipients,
   formatAlertMessage,
+  formatMultiItemAlertMessage,
+  splitMessageChunks,
+  escapeMarkdown,
   notifyStockTransition,
 };
