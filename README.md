@@ -92,8 +92,8 @@ flowchart LR
 ---
 
 ## J. Testing and Evaluation
-- **GenAI (`ai/genai/`):** `pytest tests/ -q` → **187 passed, 0 failed, 0 skipped**.
-- **Machine Learning (`ai/ml/`):** `pytest -q` → **102 passed, 0 failed** (Total AI: **289 passed**).
+- **GenAI (`ai/genai/`):** `pytest tests/ -q` → **188 passed, 0 failed, 0 skipped**.
+- **Machine Learning (`ai/ml/`):** `pytest -q` → **102 passed, 0 failed** (Total AI: **290 passed**).
 - **Verifikasi Integrasi Production Lokal (GenAI → ML):** Terverifikasi pada environment production terisolasi (`ML_MOCK_MODE=false`, `LLM_PROVIDER=mock`): token ML valid menghasilkan `POST /ml/predict-status` `200 OK` & `POST /ml/forecast-stock` `200 OK` (`ml_predictions=1`, `ml_forecasts=1`); token ML salah menghasilkan `401` di ML dan `200` fallback di GenAI.
 - **Deployment Online GenAI (Railway, 16 Des 2026):** Service GenAI telah deployed di `https://rokkusproject-production.up.railway.app` (Deployment `a67d8b81`, paket trial, `gemini-3.5-flash-lite`). Production smoke test 8/8 skenario & keamanan **PASS** ([production_smoke_test.md](ai/genai/reports/production_smoke_test.md)). Integrasi Backend/Frontend online, deployment ML online (tanggung jawab Husain), dan `ML_API_URL` di Railway masih menjadi *outstanding tasks*.
 - **Evaluasi Empiris LLM (`ai/genai/reports/model_comparison.md`):** Perbandingan live 12 skenario antara `gemini-3.8-flash` (API success 7/10, tanpa fallback 5/10, akurasi LLM 3/5 = 60%, latensi rata-rata 18.80 dtk) dan `gemini-3.5-flash-lite` (API success 10/10, tanpa fallback 10/10, akurasi LLM 9/10 = 90%, latensi rata-rata 0.55 dtk); `gemini-2.5-flash` dicatat sebagai riwayat eksperimen gagal (`404 NOT_FOUND`).

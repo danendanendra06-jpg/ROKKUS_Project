@@ -14,8 +14,8 @@ Aplikasi web manajemen stok terintegrasi dengan:
 - **Notifikasi Telegram:** Peringatan otomatis saat stok berubah menjadi `MENIPIS` atau `HABIS`.
 
 ## 3. Hasil Pengujian & Keamanan
-- **GenAI:** 187 passed, 0 failed, 0 skipped (`pytest tests/ -q`).
-- **Machine Learning:** 102 passed, 0 failed (`pytest -q`). Total AI: **289 passed**.
+- **GenAI:** 188 passed, 0 failed, 0 skipped (`pytest tests/ -q`).
+- **Machine Learning:** 102 passed, 0 failed (`pytest -q`). Total AI: **290 passed**.
 - **Verifikasi Production Lokal (GenAI → ML):** Terverifikasi pada environment production terisolasi (`ML_MOCK_MODE=false`, `LLM_PROVIDER=mock`, `ml_predictions=1`, `ml_forecasts=1`).
 - **Deployment Online GenAI (Railway):** Deployed di `https://rokkusproject-production.up.railway.app` (Deployment `a67d8b81`, `gemini-3.5-flash-lite`); smoke test 8/8 **PASS** ([production_smoke_test.md](../ai/genai/reports/production_smoke_test.md)). Integrasi Backend/Frontend online & deployment ML online masih *outstanding*.
 - **ML:** 96 passed, 0 failed, 0 skipped (`pytest -q`).

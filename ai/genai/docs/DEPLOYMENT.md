@@ -51,6 +51,7 @@ Dokumen ini menjelaskan konfigurasi, keamanan, dependensi, dan langkah verifikas
 | `GEMINI_MODEL_NAME` | `gemini-2.5-flash` | Model untuk Daily Stock Summary (mis. `gemini-3.8-flash`). |
 | `GEMINI_CHATBOT_MODEL_NAME` | `None` (fallback ke `GEMINI_MODEL_NAME`) | Set `gemini-3.5-flash-lite` untuk Inventory Assistant Chatbot. |
 | `GEMINI_TIMEOUT_SECONDS` | `10.0` | Timeout pemanggilan Gemini API (disarankan `15.0`). |
+| `ML_TIMEOUT_SECONDS` | `15.0` | Timeout pemanggilan ML Service (`/ml/predict-status` & `/ml/forecast-stock`). |
 | `WHATSAPP_ENABLED` | `false` (di production) | Biarkan `false` pada aplikasi akhir. |
 
 ---
