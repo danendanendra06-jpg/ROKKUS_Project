@@ -166,3 +166,13 @@ class TestDeploymentSecurity:
 
         monkeypatch.setattr(security.settings, "ENVIRONMENT", "production")
         assert get_ml_integrator().ml_client.base_url == ""
+
+    def test_ml_timeout_seconds_default_and_custom(self, monkeypatch):
+        """ML_TIMEOUT_SECONDS menggunakan default 15.0 dan mendukung nilai custom."""
+        from src.api.v1.endpoints.summary import get_ml_integrator
+
+        monkeypatch.delenv("ML_TIMEOUT_SECONDS", raising=False)
+        assert get_ml_integrator().ml_client.timeout == 15.0
+
+        monkeypatch.setenv("ML_TIMEOUT_SECONDS", "25.0")
+        assert get_ml_integrator().ml_client.timeout == 25.0

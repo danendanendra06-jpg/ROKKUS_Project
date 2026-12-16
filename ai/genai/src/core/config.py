@@ -35,6 +35,7 @@ try:
         GEMINI_MODEL_NAME: str = "gemini-2.5-flash"
         GEMINI_CHATBOT_MODEL_NAME: str | None = None
         GEMINI_TIMEOUT_SECONDS: float = 10.0
+        ML_TIMEOUT_SECONDS: float = 15.0
 
         # Konfigurasi Keamanan & Deployment
         INTERNAL_API_KEY: str | None = None
@@ -59,6 +60,7 @@ except ImportError:  # pragma: no cover
         GEMINI_MODEL_NAME: str = os.getenv("GEMINI_MODEL_NAME", "gemini-2.5-flash")
         GEMINI_CHATBOT_MODEL_NAME: str | None = os.getenv("GEMINI_CHATBOT_MODEL_NAME", None)
         GEMINI_TIMEOUT_SECONDS: float = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "10.0"))
+        ML_TIMEOUT_SECONDS: float = float(os.getenv("ML_TIMEOUT_SECONDS", "15.0"))
         INTERNAL_API_KEY: str | None = os.getenv("INTERNAL_API_KEY", None)
         ML_INTERNAL_API_KEY: str | None = os.getenv("ML_INTERNAL_API_KEY", None)
         ALLOWED_ORIGINS: str = os.getenv("ALLOWED_ORIGINS", "http://localhost:5000,http://localhost:5173")

@@ -61,7 +61,15 @@ def get_ml_integrator() -> MLGenAIIntegrator:
         else:
             ml_url = "http://127.0.0.1:8001"
     mock_mode = os.environ.get("ML_MOCK_MODE", "false").strip().lower() in ("1", "true", "yes")
-    return MLGenAIIntegrator(ml_client=MLServiceClient(base_url=ml_url, timeout=5.0, mock_mode=mock_mode))
+    try:
+        ml_timeout = float(
+            os.environ.get("ML_TIMEOUT_SECONDS")
+            or getattr(settings, "ML_TIMEOUT_SECONDS", 15.0)
+            or 15.0
+        )
+    except ValueError:
+        ml_timeout = 15.0
+    return MLGenAIIntegrator(ml_client=MLServiceClient(base_url=ml_url, timeout=ml_timeout, mock_mode=mock_mode))
 
 
 @router.post(
