@@ -91,39 +91,60 @@ DATE_COLUMNS = {
 # ============================================================
 
 def _live_db_connection():
-    """Koneksi PostgreSQL backend ROKKUS."""
+    """Koneksi PostgreSQL untuk lokal dan Streamlit Community Cloud."""
     try:
-        from dotenv import load_dotenv
+        import os
+        import streamlit as st
         import psycopg2
         from psycopg2.extras import RealDictCursor
     except ImportError:
         return None, None
 
-    import os
-
+    # Lokal: baca backend/.env jika tersedia.
     project_root = Path(__file__).resolve().parents[4]
     env_path = project_root / "backend" / ".env"
 
-    if not env_path.exists():
-        return None, None
+    try:
+        from dotenv import load_dotenv
+        if env_path.exists():
+            load_dotenv(env_path, override=False)
+    except ImportError:
+        pass
 
-    load_dotenv(env_path, override=False)
+    # Ambil konfigurasi dari environment variable terlebih dahulu.
+    config = {
+        "DB_HOST": os.getenv("DB_HOST"),
+        "DB_PORT": os.getenv("DB_PORT", "5432"),
+        "DB_USER": os.getenv("DB_USER"),
+        "DB_PASSWORD": os.getenv("DB_PASSWORD"),
+        "DB_NAME": os.getenv("DB_NAME"),
+        "DB_SSLMODE": os.getenv("DB_SSLMODE", "prefer"),
+    }
+
+    # Jika belum tersedia, ambil dari Streamlit Secrets.
+    try:
+        for key in config:
+            if not config[key] and key in st.secrets:
+                config[key] = st.secrets[key]
+    except Exception:
+        pass
 
     required = [
         "DB_HOST", "DB_PORT", "DB_USER",
         "DB_PASSWORD", "DB_NAME",
     ]
 
-    if not all(os.getenv(k) for k in required):
+    if not all(config[key] for key in required):
         return None, None
 
     conn = psycopg2.connect(
-        host=os.getenv("DB_HOST"),
-        port=os.getenv("DB_PORT", "5432"),
-        user=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-        dbname=os.getenv("DB_NAME"),
-        connect_timeout=3,
+        host=config["DB_HOST"],
+        port=config["DB_PORT"],
+        user=config["DB_USER"],
+        password=config["DB_PASSWORD"],
+        dbname=config["DB_NAME"],
+        connect_timeout=10,
+        sslmode=config["DB_SSLMODE"],
     )
 
     return conn, RealDictCursor
